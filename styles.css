@@ -584,7 +584,9 @@ button {
 }
 
 
-/* TARJETA */
+/* =========================================================
+   TARJETA DE CUPÓN — DISEÑO HORIZONTAL
+========================================================= */
 
 .coupon-card {
   position: relative;
@@ -594,8 +596,11 @@ button {
   overflow: hidden;
   scroll-snap-align: start;
 
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: 20px 25px 38px 18px 30px;
+  row-gap: 3px;
+
+  padding: 12px 13px 8px;
 
   background: #fff;
   border: 1px solid #e8e8e8;
@@ -604,12 +609,9 @@ button {
   box-shadow:
     0 5px 16px rgba(0,0,0,.09),
     0 1px 2px rgba(0,0,0,.04);
-
-  padding: 0;
 }
 
-
-/* PARTE AMARILLA */
+/* FRANJA AMARILLA */
 
 .coupon-card::before {
   content: "";
@@ -617,11 +619,11 @@ button {
   left: 0;
   right: 0;
   top: 0;
-  height: 7px;
+  height: 5px;
   background: #ffe600;
 }
 
-/* DECORACIÓN LATERAL */
+/* DECORACIÓN */
 
 .coupon-card::after {
   content: "";
@@ -631,55 +633,185 @@ button {
   right: -32px;
   top: 43px;
   border-radius: 50%;
-  background: rgba(255,230,0,.22);
+  background: rgba(255,230,0,.18);
+  pointer-events: none;
 }
 
-/* ESTADO */
+/* FILA SUPERIOR: ESTADO Y TEMPORIZADOR */
+
+.coupon-topline {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+
+  min-width: 0;
+}
 
 .coupon-status {
   display: inline-flex;
-  align-self: flex-start;
   align-items: center;
   width: fit-content;
+  max-width: 55%;
 
-  margin: 17px 15px 8px;
-  padding: 5px 9px;
+  margin: 0;
+  padding: 4px 7px;
 
   border-radius: 20px;
 
   background: #e9fff0;
   color: #16803c;
 
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1;
   font-weight: 900;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-/* NOMBRE */
-
-.coupon-name {
-  position:relative;
-  z-index:2;
-  margin:0 15px 5px;
-  color:#111;
-  font-size:15px;
-  line-height:1.25;
-  font-weight:800;
+.coupon-card.warning .coupon-status {
+  background: #fff3d6;
+  color: #b66a00;
 }
 
-/* DESCUENTO */
+.coupon-card.scheduled .coupon-status {
+  background: #eaf2ff;
+  color: #2463bd;
+}
+
+.coupon-card.expired .coupon-status {
+  background: #ffe8e8;
+  color: #c62828;
+}
+
+.coupon-timer {
+  min-width: 0;
+  overflow: hidden;
+
+  color: #b45309;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 900;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* NOMBRE DEL CUPÓN Y BANCO */
+
+.coupon-heading {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+
+  min-width: 0;
+  overflow: hidden;
+}
+
+.coupon-title {
+  flex: 1;
+  min-width: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: #777;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.coupon-heading .coupon-name {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 58%;
+
+  margin: 0;
+
+  color: #111;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 900;
+
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.coupon-heading .coupon-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coupon-heading .coupon-bank-logo,
+.coupon-heading .coupon-bank-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.coupon-heading .coupon-bank-logo {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  padding: 2px;
+}
+
+.coupon-heading .coupon-bank-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  font-size: 13px;
+}
+
+/* DESCUENTO Y CÓDIGO */
+
+.coupon-main {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  min-width: 0;
+}
 
 .coupon-discount {
-  position:relative;
-  z-index:2;
-  margin:5px 15px 10px;
-  color:#111;
-  font-size:27px;
-  line-height:1;
-  font-weight:800;
-}
+  position: relative;
+  z-index: 2;
 
-/* CÓDIGO */
+  flex: 1;
+  min-width: 0;
+
+  margin: 0;
+
+  color: #111;
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 900;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .coupon-code {
   position: relative;
@@ -689,27 +821,27 @@ button {
   align-items: center;
   justify-content: center;
 
-  height: 43px;
-  min-height: 43px;
+  flex: 0 0 112px;
+  width: 112px;
+  height: 34px;
+  min-height: 34px;
 
-  margin: auto 15px 10px;
-
-  padding: 10px 8px;
+  margin: 0;
+  padding: 5px;
 
   text-align: center;
 
   background: #f7f7f7;
   border: 1px dashed #bdbdbd;
-  border-radius: 9px;
+  border-radius: 8px;
 
   color: #111;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 900;
-  letter-spacing: .7px;
+  letter-spacing: .5px;
 
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 
   user-select: none;
 }
@@ -725,38 +857,66 @@ button {
   user-select: none;
 }
 
-/* INFORMACIÓN */
+/* COMPRA MÍNIMA Y TOPE */
 
-.coupon-info {
+.coupon-details {
   position: relative;
   z-index: 2;
 
-  margin: 0 15px 5px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 
-  color: #444;
-  font-size: 14px;
-  line-height: 1.5;
-  font-weight: 900;
+  min-width: 0;
+  overflow: hidden;
 }
 
-/* BOTÓN */
+.coupon-details .coupon-info {
+  position: relative;
+  z-index: 2;
 
-.coupon-copy {
+  margin: 0;
+
+  color: #555;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 700;
+
+  white-space: nowrap;
+}
+
+/* BOTÓN Y CONTADOR */
+
+.coupon-footer {
   position: relative;
   z-index: 3;
 
-  width: calc(100% - 30px);
-  margin: auto 15px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  min-width: 0;
+}
+
+.coupon-footer .coupon-copy {
+  position: relative;
+  z-index: 3;
+
+  flex: 1;
+  width: auto;
+  min-width: 0;
+
+  margin: 0;
+  padding: 8px 7px;
 
   border: 0;
-  border-radius: 10px;
-
-  padding: 11px;
+  border-radius: 9px;
 
   background: #3483fa;
   color: #fff;
 
-  font-size: 13px;
+  font-size: 11px;
+  line-height: 1;
   font-weight: 900;
 
   cursor: pointer;
@@ -768,13 +928,9 @@ button {
     box-shadow .15s ease;
 }
 
-.coupon-copy:active {
+.coupon-footer .coupon-copy:active {
   transform: scale(.97);
 }
-
-/* =========================================================
-   CUPÓN COPIADO
-========================================================= */
 
 .coupon-copy.copied {
   background: #25d366;
@@ -782,20 +938,23 @@ button {
   box-shadow: 0 4px 9px rgba(37,211,102,.25);
 }
 
-/* CONTADOR */
+.coupon-footer .coupon-copies {
+  flex: 0 0 auto;
 
-.coupon-copies {
-  position: relative;
-  z-index: 2;
-
-  margin-top: 7px;
-  padding-bottom: 10px;
-
-  text-align: center;
+  margin: 0;
+  padding: 0;
 
   color: #888;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+/* EFECTO DEL BOTÓN */
+
+.coupon-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,0,0,.12);
 }
 
 /* EFECTO AL PASAR */
