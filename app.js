@@ -2571,22 +2571,124 @@ async function loadBannerAds() {
     }
 
     container.innerHTML = banners.map(banner => `
-      <div class="banner-ad-slide">
-        <a
-          href="${banner.link || "#"}"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-banner-id="${banner.id}"
-        >
-          <img
-            src="${banner.image}"
-            alt="${banner.title || "Promoción"}"
-            loading="lazy"
-          >
-        </a>
-      </div>
-    `).join("");
+  <div class="banner-ad-slide">
 
+    <a
+      href="${banner.link || "#"}"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-banner-id="${banner.id}"
+    >
+
+      <img
+        src="${banner.image}"
+        alt="${banner.title || "Promoción"}"
+        loading="lazy"
+      >
+
+    </a>
+
+    ${
+      banner.timerEnabled && banner.endDate
+        ? `
+          <div
+            class="banner-countdown"
+            data-countdown="${banner.id}"
+            data-end-date="${banner.endDate}"
+          >
+            <div class="banner-countdown-label">
+              🔥 ¡LA OFERTA TERMINA EN!
+            </div>
+
+            <div class="banner-countdown-time">
+              <span data-days>00</span>d
+              <span data-hours>00</span>h
+              <span data-minutes>00</span>m
+              <span data-seconds>00</span>s
+            </div>
+          </div>
+        `
+        : ""
+    }
+
+  </div>
+`).join("");
+    // ========================================
+    // TEMPORIZADORES DE BANNERS
+    // ========================================
+
+    function updateBannerCountdowns() {
+
+      container.querySelectorAll("[data-countdown]").forEach(timer => {
+
+        const end = new Date(
+          timer.dataset.endDate
+        ).getTime();
+
+        const remaining = end - Date.now();
+
+        if (!Number.isFinite(end)) {
+          timer.innerHTML = "Fecha no válida";
+          return;
+        }
+
+        if (remaining <= 0) {
+
+          timer.innerHTML = `
+            <div class="banner-countdown-expired">
+              🔴 ¡PROMOCIÓN FINALIZADA!
+            </div>
+          `;
+
+          return;
+        }
+
+        const days = Math.floor(
+          remaining / 86400000
+        );
+
+        const hours = Math.floor(
+          (remaining % 86400000) / 3600000
+        );
+
+        const minutes = Math.floor(
+          (remaining % 3600000) / 60000
+        );
+
+        const seconds = Math.floor(
+          (remaining % 60000) / 1000
+        );
+
+        timer.querySelector("[data-days]").textContent =
+          String(days).padStart(2, "0");
+
+        timer.querySelector("[data-hours]").textContent =
+          String(hours).padStart(2, "0");
+
+        timer.querySelector("[data-minutes]").textContent =
+          String(minutes).padStart(2, "0");
+
+        timer.querySelector("[data-seconds]").textContent =
+          String(seconds).padStart(2, "0");
+
+      });
+
+    }
+
+    updateBannerCountdowns();
+
+    const countdownInterval = setInterval(() => {
+
+      if (!container.isConnected) {
+
+        clearInterval(countdownInterval);
+        return;
+
+      }
+
+      updateBannerCountdowns();
+
+    }, 1000);
     container.querySelectorAll("[data-banner-id]").forEach(link => {
       link.addEventListener("click", async () => {
         const bannerId = link.dataset.bannerId;
