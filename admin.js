@@ -476,69 +476,111 @@ function renderBanners() {
 
   }
 
-  container.innerHTML = banners.map(banner => `
+  container.innerHTML = banners.map(banner => {
 
-    <div class="admin-list-item">
+    const expired =
+      banner.timerEnabled === true &&
+      banner.endDate &&
+      Number.isFinite(new Date(banner.endDate).getTime()) &&
+      new Date(banner.endDate).getTime() <= Date.now();
 
-      <div class="admin-item-main">
+    let statusText = "🟢 ACTIVO";
 
-        ${
-          banner.image
-            ? `
-              <img
-                src="${banner.image}"
-                class="admin-list-image"
-                alt=""
-              >
-            `
-            : `
-              <div class="admin-list-image no-image">
-                📢
-              </div>
-            `
-        }
+    if (banner.active !== true) {
 
-        <div>
+      statusText = "⚪ DESACTIVADO";
 
-          <strong>
-            ${escapeHTML(banner.title || "Banner")}
-          </strong>
+    } else if (expired) {
 
-          <small>
-            ${banner.active ? "🟢 Activo" : "🔴 Desactivado"}
-          </small>
+      statusText = "🔴 PROMOCIÓN VENCIDA";
 
-          <small>
-            👆 ${numberValue(banner.clicks)} clics
-          </small>
+    }
+
+    let expirationText = "";
+
+    if (
+      banner.timerEnabled === true &&
+      banner.endDate
+    ) {
+
+      expirationText = `
+        <small>
+          ⏳ Finalización:
+          ${escapeHTML(
+            new Date(banner.endDate).toLocaleString("es-MX")
+          )}
+        </small>
+      `;
+
+    }
+
+    return `
+
+      <div class="admin-list-item">
+
+        <div class="admin-item-main">
+
+          ${
+            banner.image
+              ? `
+                <img
+                  src="${banner.image}"
+                  class="admin-list-image"
+                  alt=""
+                >
+              `
+              : `
+                <div class="admin-list-image no-image">
+                  📢
+                </div>
+              `
+          }
+
+          <div>
+
+            <strong>
+              ${escapeHTML(banner.title || "Banner")}
+            </strong>
+
+            <small>
+              ${statusText}
+            </small>
+
+            ${expirationText}
+
+            <small>
+              👆 ${numberValue(banner.clicks)} clics
+            </small>
+
+          </div>
+
+        </div>
+
+        <div class="admin-list-actions">
+
+          <button
+            type="button"
+            class="edit-button"
+            data-edit-banner="${escapeHTML(banner.id)}"
+          >
+            ✏️
+          </button>
+
+          <button
+            type="button"
+            class="delete-button"
+            data-delete-banner="${escapeHTML(banner.id)}"
+          >
+            🗑️
+          </button>
 
         </div>
 
       </div>
 
-      <div class="admin-list-actions">
+    `;
 
-        <button
-          type="button"
-          class="edit-button"
-          data-edit-banner="${escapeHTML(banner.id)}"
-        >
-          ✏️
-        </button>
-
-        <button
-          type="button"
-          class="delete-button"
-          data-delete-banner="${escapeHTML(banner.id)}"
-        >
-          🗑️
-        </button>
-
-      </div>
-
-    </div>
-
-  `).join("");
+  }).join("");
 
   container.querySelectorAll("[data-edit-banner]").forEach(button => {
 
