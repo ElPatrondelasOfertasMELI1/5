@@ -1591,61 +1591,160 @@ footer {
 
 }
 
+
 /* =====================================================
-   LOGOS GRANDES Y FLOTANTES EN TARJETAS DE CUPONES
+   CUPONES - DISEÑO DESTACADO CON LOGO ARRIBA DEL CÓDIGO
 ===================================================== */
 
-/* Conserva el espacio de la fila del banco */
-.coupon-heading {
-  position: static;
-  overflow: visible;
+.coupon-card {
+  flex-basis: 270px;
+  height: 170px;
+  min-height: 170px;
+
+  grid-template-rows: 20px 35px 34px 16px 26px;
+  row-gap: 3px;
+
+  background: linear-gradient(
+    145deg,
+    #ffffff 0%,
+    #ffffff 78%,
+    #fffbea 100%
+  );
+
+  border: 1px solid #e8e8e8;
+  border-radius: 16px;
+
+  box-shadow:
+    0 6px 16px rgba(0,0,0,.10),
+    0 2px 4px rgba(0,0,0,.04);
 }
 
-/* El nombre del banco queda delante del logo */
+/* ENCABEZADO Y LOGO */
+
+.coupon-heading {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+  justify-content: flex-start;
+}
+
+.coupon-heading .coupon-title {
+  font-size: 10px;
+  font-weight: 900;
+}
+
 .coupon-heading .coupon-name {
   position: static;
+  max-width: 100%;
   overflow: visible;
+  padding-right: 52px;
+
+  color: #111;
+  font-size: 12px;
+  font-weight: 900;
 }
 
-/* Texto del banco */
 .coupon-heading .coupon-name span {
   position: relative;
   z-index: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Logo flotante */
+/* LOGO ARRIBA DEL CÓDIGO */
+
 .coupon-heading .coupon-bank-logo {
   position: absolute;
-  top: 47px;
-  right: 10px;
-  z-index: 1;
+  top: -2px;
+  right: 2px;
 
-  width: 82px;
-  height: 82px;
+  width: 48px;
+  height: 38px;
   max-width: none;
 
   object-fit: contain;
-  padding: 0;
 
-  background: transparent;
+  padding: 0;
   border: none;
   border-radius: 0;
+  background: transparent;
 
-  opacity: .22;
-  filter: drop-shadow(0 3px 5px rgba(0,0,0,.12));
+  opacity: 1;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.12));
 
   pointer-events: none;
 }
 
-/* Mantener el código y descuento por delante */
-.coupon-main,
-.coupon-details,
-.coupon-footer {
+/* DESCUENTO DESTACADO */
+
+.coupon-discount {
   position: relative;
-  z-index: 2;
+  z-index: 3;
+
+  color: #080808;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -1px;
 }
 
-/* Mantener el tamaño acordado también en escritorio */
+/* CÓDIGO */
+
+.coupon-code {
+  position: relative;
+  z-index: 4;
+
+  background: #fff;
+  border: 2px dashed #aaa;
+  border-radius: 9px;
+
+  font-size: 14px;
+  font-weight: 900;
+}
+
+/* DETALLES */
+
+.coupon-details {
+  position: relative;
+  z-index: 3;
+  gap: 9px;
+}
+
+.coupon-details .coupon-info {
+  color: #333;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* BOTÓN AZUL */
+
+.coupon-footer {
+  position: relative;
+  z-index: 4;
+}
+
+.coupon-footer .coupon-copy {
+  background: linear-gradient(
+    110deg,
+    #00a5f5,
+    #0755df
+  );
+
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 900;
+
+  box-shadow:
+    0 4px 9px rgba(0,90,220,.25);
+}
+
+.coupon-footer .coupon-copies {
+  color: #333;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+/* TAMAÑO FIJO EN ESCRITORIO */
+
 @media (min-width: 700px) {
   .coupon-card {
     flex-basis: 270px;
