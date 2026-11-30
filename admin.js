@@ -574,6 +574,20 @@ async function saveBanner(event) {
 
     const active = document.getElementById("bannerActive").value === "true";
 
+const timerEnabled =
+  document.getElementById("bannerTimerEnabled").value === "true";
+
+const endDate =
+  document.getElementById("bannerEndDate").value;
+
+if (timerEnabled && !endDate) {
+
+  showMessage("❌ Selecciona la fecha y hora de finalización.", "error");
+
+  return;
+
+}
+
     if (!title || !link) {
 
       showMessage("❌ Completa el nombre y el enlace.", "error");
