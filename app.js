@@ -107,6 +107,112 @@ function getMexicoDate() {
 
 }
 
+
+// ========================================
+// TEMPORIZADOR DE CUPONES - MÉXICO
+// ========================================
+
+function parseMexicoDate(value) {
+
+  const match = String(value || "").match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/
+  );
+
+  if (!match) return NaN;
+
+  const [
+    ,
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second = "0"
+  ] = match;
+
+  // Ciudad de México: UTC-6
+  return Date.UTC(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour),
+    Number(minute),
+    Number(second)
+  ) + 6 * 60 * 60 * 1000;
+
+}
+
+function getCouponTiming(coupon, now = Date.now()) {
+
+  if (coupon.timerEnabled !== true) {
+    return null;
+  }
+
+  const start = parseMexicoDate(coupon.startDate);
+  const end = parseMexicoDate(coupon.endDate);
+
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    end <= start
+  ) {
+    return null;
+  }
+
+  if (now < start) {
+    return {
+      mode: "scheduled",
+      target: start
+    };
+  }
+
+  if (now >= end) {
+    return {
+      mode: "expired",
+      target: null
+    };
+  }
+
+  return {
+    mode: "active",
+    target: end
+  };
+
+}
+
+function formatCouponCountdown(target) {
+
+  const remaining = Math.max(
+    0,
+    target - Date.now()
+  );
+
+  const days = Math.floor(
+    remaining / 86400000
+  );
+
+  const hours = Math.floor(
+    (remaining % 86400000) / 3600000
+  );
+
+  const minutes = Math.floor(
+    (remaining % 3600000) / 60000
+  );
+
+  const seconds = Math.floor(
+    (remaining % 60000) / 1000
+  );
+
+  return (
+    `${days}d ` +
+    `${String(hours).padStart(2, "0")}h ` +
+    `${String(minutes).padStart(2, "0")}m ` +
+    `${String(seconds).padStart(2, "0")}s`
+  );
+
+}
+
+
 // ========================================
 // VISITANTE ÚNICO
 // ========================================
@@ -1476,7 +1582,7 @@ function renderCouponSections() {
     });
 
   enableCouponSliders();
-
+startCouponCountdowns();
 }
 
 // ========================================
@@ -1487,72 +1593,72 @@ function renderCouponCard(
   coupon
 ) {
 
-  const rawStatus =
-    String(
-      coupon.status ||
-      "active"
-    ).toLowerCase();
+  
+const timing =
+  getCouponTiming(coupon);
 
-  let statusClass =
-    "active";
+const rawStatus =
+  String(
+    coupon.status || "active"
+  ).toLowerCase();
 
-  let statusText =
-    "🟢 ACTIVO";
+let statusClass = "active";
+let statusText = "🟢 ACTIVO";
 
-  if (
-    rawStatus === "soon" ||
-    rawStatus === "por_agotarse" ||
-    rawStatus === "por agotarse"
-  ) {
+if (timing?.mode === "scheduled") {
 
-    statusClass =
-      "warning";
+  statusClass = "scheduled";
+  statusText = "⏳ PROGRAMADO";
 
-    statusText =
-      "🟠 POR AGOTARSE";
+} else if (timing?.mode === "active") {
 
-  }
+  statusClass = "active";
+  statusText = "🟢 CUPÓN ACTIVO";
 
-  if (
-    rawStatus === "soldout" ||
-    rawStatus === "agotado"
-  ) {
+} else if (timing?.mode === "expired") {
 
-    statusClass =
-      "expired";
+  statusClass = "expired";
+  statusText = "🔴 AGOTADO";
 
-    statusText =
-      "🔴 AGOTADO";
+} else if (
+  rawStatus === "soon" ||
+  rawStatus === "por_agotarse" ||
+  rawStatus === "por agotarse"
+) {
 
-  }
+  statusClass = "warning";
+  statusText = "🟠 POR AGOTARSE";
 
-  const code =
-    String(
-      coupon.code || ""
-    )
-      .toUpperCase()
-      .trim();
+} else if (
+  rawStatus === "soldout" ||
+  rawStatus === "agotado"
+) {
 
-  const visibleLength =
+  statusClass = "expired";
+  statusText = "🔴 AGOTADO";
+
+}
+
+const code =
+  String(coupon.code || "")
+    .toUpperCase()
+    .trim();
+
+const visibleLength =
   Math.ceil(code.length / 2);
 
 const hiddenLength =
   code.length - visibleLength;
 
 const visibleCode =
-  code.substring(
-    0,
-    visibleLength
-  );
+  code.substring(0, visibleLength);
 
 const hiddenCode =
-  "*".repeat(
-    hiddenLength
-  );
+  "*".repeat(hiddenLength);
 
-  const isSoldOut =
-    statusClass ===
-    "expired";
+const isSoldOut =
+  statusClass === "expired";
+
 
 
 
@@ -1577,16 +1683,29 @@ const bankLogo = isRelampago
 
   return `
 
-    <article
-      class="coupon-card ${statusClass}"
-      data-coupon-id="${escapeHTML(
-        coupon.id
-      )}"
-    >
+   <article
+  class="coupon-card ${statusClass}"
+  data-coupon-id="${escapeHTML(coupon.id)}"
+  data-timing-mode="${timing?.mode || "normal"}"
+>
 
       <div class="coupon-status">
         ${statusText}
       </div>
+
+${
+  timing?.mode === "scheduled"
+    ? `
+      <div
+        class="coupon-timer"
+        data-coupon-countdown="${escapeHTML(coupon.id)}"
+        data-target="${timing.target}"
+      >
+        INICIA EN ${formatCouponCountdown(timing.target)}
+      </div>
+    `
+    : ""
+}
 
             ${
         coupon.name
@@ -1736,6 +1855,69 @@ const bankLogo = isRelampago
   `;
 
 }
+
+
+// ========================================
+// ACTUALIZACIÓN AUTOMÁTICA DE CUPONES
+// ========================================
+
+let couponCountdownInterval = null;
+
+function startCouponCountdowns() {
+
+  if (couponCountdownInterval) return;
+
+  couponCountdownInterval = setInterval(() => {
+
+    let needsRender = false;
+
+    document
+      .querySelectorAll(".coupon-card")
+      .forEach(card => {
+
+        const coupon = coupons.find(
+          item => item.id === card.dataset.couponId
+        );
+
+        if (!coupon) return;
+
+        const timing = getCouponTiming(coupon);
+
+        const newMode = timing?.mode || "normal";
+
+        if (card.dataset.timingMode !== newMode) {
+
+          needsRender = true;
+          return;
+
+        }
+
+        if (newMode === "scheduled") {
+
+          const timer = card.querySelector(
+            "[data-coupon-countdown]"
+          );
+
+          if (timer) {
+
+            timer.textContent =
+              "INICIA EN " +
+              formatCouponCountdown(timing.target);
+
+          }
+
+        }
+
+      });
+
+    if (needsRender) {
+      renderCouponSections();
+    }
+
+  }, 1000);
+
+}
+
 
 // ========================================
 // COPIAR CUPÓN
