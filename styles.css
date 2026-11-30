@@ -583,12 +583,14 @@ button {
   display: none;
 }
 
+
 /* TARJETA */
 
 .coupon-card {
   position: relative;
   flex: 0 0 270px;
-  height: 360px;
+  height: 170px;
+  min-height: 170px;
   overflow: hidden;
   scroll-snap-align: start;
 
@@ -597,7 +599,7 @@ button {
 
   background: #fff;
   border: 1px solid #e8e8e8;
-  border-radius: 18px;
+  border-radius: 15px;
 
   box-shadow:
     0 5px 16px rgba(0,0,0,.09),
@@ -605,6 +607,7 @@ button {
 
   padding: 0;
 }
+
 
 /* PARTE AMARILLA */
 
