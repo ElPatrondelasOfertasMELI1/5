@@ -747,20 +747,18 @@ if (timerEnabled && !endDate) {
 
     const id = editingBannerId || crypto.randomUUID();
 
-    await setDoc(
+        await setDoc(
       doc(db, "banners", id),
       {
-        
-  title,
-  image,
-  link,
-  active,
-  timerEnabled,
-  endDate: timerEnabled ? endDate : "",
-  clicks: existing?.clicks || 0,
-  updatedAt: new Date().toISOString()
-}
-
+        title,
+        image,
+        link,
+        active,
+        timerEnabled,
+        endDate: timerEnabled ? endDate : "",
+        clicks: existing?.clicks || 0,
+        updatedAt: new Date().toISOString()
+      },
       { merge: true }
     );
 
