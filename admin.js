@@ -649,13 +649,17 @@ if (timerEnabled && !endDate) {
     await setDoc(
       doc(db, "banners", id),
       {
-        title,
-        image,
-        link,
-        active,
-        clicks: existing?.clicks || 0,
-        updatedAt: new Date().toISOString()
-      },
+        
+  title,
+  image,
+  link,
+  active,
+  timerEnabled,
+  endDate: timerEnabled ? endDate : "",
+  clicks: existing?.clicks || 0,
+  updatedAt: new Date().toISOString()
+}
+
       { merge: true }
     );
 
@@ -698,6 +702,12 @@ function editBanner(id) {
 
   document.getElementById("bannerActive").value =
     banner.active === false ? "false" : "true";
+
+  document.getElementById("bannerTimerEnabled").value =
+    banner.timerEnabled === true ? "true" : "false";
+
+  document.getElementById("bannerEndDate").value =
+    banner.endDate || "";
 
   const preview = document.getElementById("bannerImagePreview");
 
