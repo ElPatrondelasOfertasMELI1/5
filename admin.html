@@ -352,6 +352,14 @@
   📊 Estadísticas
 </button>
 
+<button
+  type="button"
+  class="admin-tab"
+  data-tab="bannersTab"
+>
+  📢 Banners
+</button>
+
       </nav>
 
       <!-- =====================================
@@ -1000,6 +1008,111 @@
         </form>
 
       </section>
+
+
+<!-- =====================================
+     BANNERS PUBLICITARIOS
+====================================== -->
+
+<section
+  id="bannersTab"
+  class="admin-panel"
+  style="display:none;"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <h2>
+        📢 Banners publicitarios
+      </h2>
+
+      <p>
+        Administra las imágenes, enlaces y publicidad de tu página.
+      </p>
+
+    </div>
+
+  </div>
+
+  <form
+    id="bannerForm"
+    class="admin-form"
+  >
+
+    <label for="bannerTitle">
+      🏷️ Nombre del banner
+    </label>
+
+    <input
+      type="text"
+      id="bannerTitle"
+      placeholder="Ejemplo: Oferta Buen Fin"
+      required
+    >
+
+    <label for="bannerImage">
+      🖼️ Imagen del banner
+    </label>
+
+    <input
+      type="file"
+      id="bannerImage"
+      accept="image/*"
+      required
+    >
+
+    <div id="bannerImagePreview"></div>
+
+    <label for="bannerLink">
+      🔗 Enlace de destino
+    </label>
+
+    <input
+      type="url"
+      id="bannerLink"
+      placeholder="https://..."
+      required
+    >
+
+    <label for="bannerActive">
+      🚦 Estado
+    </label>
+
+    <select id="bannerActive">
+
+      <option value="true">
+        🟢 Activo
+      </option>
+
+      <option value="false">
+        🔴 Desactivado
+      </option>
+
+    </select>
+
+    <button
+      type="submit"
+      class="primary-button"
+      id="saveBannerButton"
+    >
+      💾 GUARDAR BANNER
+    </button>
+
+  </form>
+
+  <div
+    id="bannersList"
+    class="admin-list"
+  ></div>
+
+</section>
+
+<!-- =====================================
+     FIN BANNERS PUBLICITARIOS
+====================================== -->
+
 
 <!-- =====================================
      ESTADÍSTICAS DETALLADAS
