@@ -2544,3 +2544,96 @@ async function initializeApp() {
 }
 
 initializeApp();
+
+
+/* =====================================================
+   CARRUSEL PUBLICITARIO - EL PATRÓN DE LAS OFERTAS
+===================================================== */
+
+async function loadBannerAds() {
+  const container = document.getElementById("bannerAdsCarousel");
+
+  if (!container) return;
+
+  try {
+    const snapshot = await getDocs(collection(db, "banners"));
+
+    const banners = snapshot.docs
+      .map(document => ({
+        id: document.id,
+        ...document.data()
+      }))
+      .filter(banner => banner.active === true && banner.image);
+
+    if (!banners.length) {
+      container.innerHTML = "";
+      return;
+    }
+
+    container.innerHTML = banners.map(banner => `
+      <div class="banner-ad-slide">
+        <a
+          href="${banner.link || "#"}"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-banner-id="${banner.id}"
+        >
+          <img
+            src="${banner.image}"
+            alt="${banner.title || "Promoción"}"
+            loading="lazy"
+          >
+        </a>
+      </div>
+    `).join("");
+
+    container.querySelectorAll("[data-banner-id]").forEach(link => {
+      link.addEventListener("click", async () => {
+        const bannerId = link.dataset.bannerId;
+
+        try {
+          await updateDoc(
+            doc(db, "banners", bannerId),
+            { clicks: increment(1) }
+          );
+        } catch (error) {
+          console.error("Error registrando clic del banner:", error);
+        }
+      });
+    });
+
+    if (banners.length > 1) {
+      let currentSlide = 0;
+
+      const autoSlide = setInterval(() => {
+        if (!container.isConnected) {
+          clearInterval(autoSlide);
+          return;
+        }
+
+        const slides = container.querySelectorAll(".banner-ad-slide");
+
+        if (!slides.length) return;
+
+        currentSlide = (currentSlide + 1) % slides.length;
+
+        slides[currentSlide].scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+          inline: "center"
+        });
+
+      }, 4000);
+
+    }
+
+  } catch (error) {
+    console.error("Error cargando banners:", error);
+  }
+}
+
+loadBannerAds();
+
+/* =====================================================
+   FIN CARRUSEL PUBLICITARIO
+===================================================== */
