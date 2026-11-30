@@ -2558,13 +2558,42 @@ async function loadBannerAds() {
   try {
     const snapshot = await getDocs(collection(db, "banners"));
 
-    const banners = snapshot.docs
+        const banners = snapshot.docs
       .map(document => ({
         id: document.id,
         ...document.data()
       }))
-      .filter(banner => banner.active === true && banner.image);
+      .filter(banner => {
 
+        if (
+          banner.active !== true ||
+          !banner.image
+        ) {
+          return false;
+        }
+
+        // Ocultar banners con promoción vencida
+        if (
+          banner.timerEnabled === true &&
+          banner.endDate
+        ) {
+
+          const endTime =
+            new Date(banner.endDate).getTime();
+
+          if (
+            Number.isFinite(endTime) &&
+            endTime <= Date.now()
+          ) {
+            return false;
+          }
+
+        }
+
+        return true;
+
+      });
+      
     if (!banners.length) {
       container.innerHTML = "";
       return;
