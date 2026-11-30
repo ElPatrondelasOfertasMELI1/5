@@ -1610,11 +1610,6 @@ if (timing?.mode === "scheduled") {
   statusClass = "scheduled";
   statusText = "⏳ PROGRAMADO";
 
-} else if (timing?.mode === "active") {
-
-  statusClass = "active";
-  statusText = "🟢 CUPÓN ACTIVO";
-
 } else if (timing?.mode === "expired") {
 
   statusClass = "expired";
@@ -1636,6 +1631,11 @@ if (timing?.mode === "scheduled") {
 
   statusClass = "expired";
   statusText = "🔴 AGOTADO";
+
+} else if (timing?.mode === "active") {
+
+  statusClass = "active";
+  statusText = "🟢 CUPÓN ACTIVO";
 
 }
 
@@ -1935,6 +1935,16 @@ function copyCoupon(
     );
 
   if (!coupon) return;
+
+const timing = getCouponTiming(coupon);
+
+if (
+  timing?.mode === "expired" ||
+  String(coupon.status || "").toLowerCase() === "soldout" ||
+  String(coupon.status || "").toLowerCase() === "agotado"
+) {
+  return;
+}
 
   const code =
     String(
