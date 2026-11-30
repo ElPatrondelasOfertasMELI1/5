@@ -1586,269 +1586,232 @@ startCouponCountdowns();
 }
 
 // ========================================
-// TARJETA CUPÓN
+// TARJETA CUPÓN - DISEÑO HORIZONTAL
 // ========================================
 
-function renderCouponCard(
-  coupon
-) {
+function renderCouponCard(coupon) {
 
-  
-const timing =
-  getCouponTiming(coupon);
+  const timing = getCouponTiming(coupon);
 
-const rawStatus =
-  String(
+  const rawStatus = String(
     coupon.status || "active"
   ).toLowerCase();
 
-let statusClass = "active";
-let statusText = "🟢 ACTIVO";
+  let statusClass = "active";
+  let statusText = "🟢 ACTIVO";
 
-if (timing?.mode === "scheduled") {
+  if (timing?.mode === "scheduled") {
 
-  statusClass = "scheduled";
-  statusText = "⏳ PROGRAMADO";
+    statusClass = "scheduled";
+    statusText = "⏳ PROGRAMADO";
 
-} else if (timing?.mode === "expired") {
+  } else if (timing?.mode === "expired") {
 
-  statusClass = "expired";
-  statusText = "🔴 AGOTADO";
+    statusClass = "expired";
+    statusText = "🔴 AGOTADO";
 
-} else if (
-  rawStatus === "soon" ||
-  rawStatus === "por_agotarse" ||
-  rawStatus === "por agotarse"
-) {
+  } else if (
+    rawStatus === "soon" ||
+    rawStatus === "por_agotarse" ||
+    rawStatus === "por agotarse"
+  ) {
 
-  statusClass = "warning";
-  statusText = "🟠 POR AGOTARSE";
+    statusClass = "warning";
+    statusText = "🟠 POR AGOTARSE";
 
-} else if (
-  rawStatus === "soldout" ||
-  rawStatus === "agotado"
-) {
+  } else if (
+    rawStatus === "soldout" ||
+    rawStatus === "agotado"
+  ) {
 
-  statusClass = "expired";
-  statusText = "🔴 AGOTADO";
+    statusClass = "expired";
+    statusText = "🔴 AGOTADO";
 
-} else if (timing?.mode === "active") {
+  } else if (timing?.mode === "active") {
 
-  statusClass = "active";
-  statusText = "🟢 CUPÓN ACTIVO";
+    statusClass = "active";
+    statusText = "🟢 CUPÓN ACTIVO";
 
-}
+  }
 
-const code =
-  String(coupon.code || "")
-    .toUpperCase()
-    .trim();
+  const code = String(
+    coupon.code || ""
+  ).toUpperCase().trim();
 
-const visibleLength =
-  Math.ceil(code.length / 2);
+  const visibleLength = Math.ceil(code.length / 2);
+  const hiddenLength = code.length - visibleLength;
 
-const hiddenLength =
-  code.length - visibleLength;
+  const visibleCode = code.substring(0, visibleLength);
+  const hiddenCode = "*".repeat(hiddenLength);
 
-const visibleCode =
-  code.substring(0, visibleLength);
-
-const hiddenCode =
-  "*".repeat(hiddenLength);
-
-const isSoldOut =
-  statusClass === "expired";
-
-
-
-
-  // =====================================
-  // BANCO
-  // =====================================
+  const isSoldOut = statusClass === "expired";
 
   const bank = banks.find(
-  item => String(item.id) === String(coupon.bankId || "")
-);
+    item =>
+      String(item.id) ===
+      String(coupon.bankId || "")
+  );
 
-const isRelampago =
-  String(coupon.section || "").toLowerCase() === "relampago";
+  const isRelampago =
+    String(coupon.section || "").toLowerCase() ===
+    "relampago";
 
-const bankName = isRelampago
-  ? "Mercado Libre"
-  : (bank?.name || "");
+  const bankName = isRelampago
+    ? "Mercado Libre"
+    : (bank?.name || "");
 
-const bankLogo = isRelampago
-  ? MERCADO_LIBRE_LOGO
-  : (bank?.logo ? String(bank.logo).trim() : "");
+  const bankLogo = isRelampago
+    ? MERCADO_LIBRE_LOGO
+    : (bank?.logo ? String(bank.logo).trim() : "");
 
   return `
 
-   <article
-  class="coupon-card ${statusClass}"
-  data-coupon-id="${escapeHTML(coupon.id)}"
-  data-timing-mode="${timing?.mode || "normal"}"
->
+    <article
+      class="coupon-card ${statusClass}"
+      data-coupon-id="${escapeHTML(coupon.id)}"
+      data-timing-mode="${timing?.mode || "normal"}"
+    >
 
-      <div class="coupon-status">
-        ${statusText}
-      </div>
+      <div class="coupon-topline">
 
-${
-  timing?.mode === "scheduled"
-    ? `
-      <div
-        class="coupon-timer"
-        data-coupon-countdown="${escapeHTML(coupon.id)}"
-        data-target="${timing.target}"
-      >
-        INICIA EN ${formatCouponCountdown(timing.target)}
-      </div>
-    `
-    : ""
-}
+        <div class="coupon-status">
+          ${statusText}
+        </div>
 
-            ${
-        coupon.name
-          ? `
-            <div class="coupon-title">
-              🏷️ ${escapeHTML(
-                coupon.name
-              )}
-            </div>
-          `
-          : ""
-      }
-
-      ${
-        bankName
-          ? `
-            <div class="coupon-name">
-              ${
-                bankLogo
-                  ? `
-                    <img
-                      src="${escapeHTML(
-                        bankLogo
-                      )}"
-                      alt="${escapeHTML(
-                        bankName
-                      )}"
-                      class="coupon-bank-logo"
-                      loading="lazy"
-                    >
-                  `
-                  : `
-                    <span class="coupon-bank-icon">
-                      🏦
-                    </span>
-                  `
-              }
-
-              <span>
-                ${escapeHTML(
-                  bankName
-                )}
-              </span>
-
-            </div>
-          `
-          : ""
-      }
-
-      <div class="coupon-discount">
-
-        ${escapeHTML(
-          coupon.discount ||
-          "DESCUENTO"
-        )}
+        ${
+          timing?.mode === "scheduled"
+            ? `
+              <div
+                class="coupon-timer"
+                data-coupon-countdown="${escapeHTML(coupon.id)}"
+                data-target="${timing.target}"
+              >
+                INICIA EN ${formatCouponCountdown(timing.target)}
+              </div>
+            `
+            : ""
+        }
 
       </div>
 
-     <div class="coupon-code">
+      <div class="coupon-heading">
 
-  <span class="coupon-code-visible">
-    ${escapeHTML(visibleCode)}
-  </span>
+        ${
+          coupon.name
+            ? `
+              <div class="coupon-title">
+                🏷️ ${escapeHTML(coupon.name)}
+              </div>
+            `
+            : ""
+        }
 
-  <span class="coupon-code-hidden">
-    ${escapeHTML(hiddenCode)}
-  </span>
+        ${
+          bankName
+            ? `
+              <div class="coupon-name">
 
-</div>
+                ${
+                  bankLogo
+                    ? `
+                      <img
+                        src="${escapeHTML(bankLogo)}"
+                        alt="${escapeHTML(bankName)}"
+                        class="coupon-bank-logo"
+                        loading="lazy"
+                      >
+                    `
+                    : `
+                      <span class="coupon-bank-icon">
+                        🏦
+                      </span>
+                    `
+                }
 
-      ${
-        coupon.minimumPurchase
-          ? `
-            <div class="coupon-info">
+                <span>
+                  ${escapeHTML(bankName)}
+                </span>
 
-              🛒 Compra mínima:
+              </div>
+            `
+            : ""
+        }
 
-              <strong>
-                ${money(
-                  coupon.minimumPurchase
-                )}
-              </strong>
+      </div>
 
-            </div>
-          `
-          : ""
-      }
+      <div class="coupon-main">
 
-      ${
-        coupon.maximumDiscount
-          ? `
-            <div class="coupon-info">
+        <div class="coupon-discount">
+          ${escapeHTML(coupon.discount || "DESCUENTO")}
+        </div>
 
-              💰 Descuento máximo:
+        <div class="coupon-code">
 
-              <strong>
-                ${money(
-                  coupon.maximumDiscount
-                )}
-              </strong>
+          <span class="coupon-code-visible">
+            ${escapeHTML(visibleCode)}
+          </span>
 
-            </div>
-          `
-          : ""
-      }
+          <span class="coupon-code-hidden">
+            ${escapeHTML(hiddenCode)}
+          </span>
 
-      ${
-        isSoldOut
-          ? `
-            <button
-              type="button"
-              class="coupon-copy view-offer-button"
-              data-view-offer="${escapeHTML(
-                coupon.id
-              )}"
-            >
+        </div>
 
-              👀 VER OFERTA
+      </div>
 
-            </button>
-          `
-          : `
-       <button
-  type="button"
-  class="coupon-copy"
-  data-copy-coupon="${escapeHTML(
-    coupon.id
-  )}"
->
-  📋 COPIAR CUPÓN
-</button>
-          `
-      }
+      <div class="coupon-details">
 
-      <small class="coupon-copies">
+        ${
+          coupon.minimumPurchase
+            ? `
+              <div class="coupon-info">
+                Mín. <strong>${money(coupon.minimumPurchase)}</strong>
+              </div>
+            `
+            : ""
+        }
 
-        📋
-        ${Number(
-          coupon.copies || 0
-        )}
-        copias
+        ${
+          coupon.maximumDiscount
+            ? `
+              <div class="coupon-info">
+                Tope <strong>${money(coupon.maximumDiscount)}</strong>
+              </div>
+            `
+            : ""
+        }
 
-      </small>
+      </div>
+
+      <div class="coupon-footer">
+
+        ${
+          isSoldOut
+            ? `
+              <button
+                type="button"
+                class="coupon-copy view-offer-button"
+                data-view-offer="${escapeHTML(coupon.id)}"
+              >
+                👀 VER OFERTA
+              </button>
+            `
+            : `
+              <button
+                type="button"
+                class="coupon-copy"
+                data-copy-coupon="${escapeHTML(coupon.id)}"
+              >
+                📋 COPIAR CUPÓN
+              </button>
+            `
+        }
+
+        <small class="coupon-copies">
+          📋 ${Number(coupon.copies || 0)} copias
+        </small>
+
+      </div>
 
     </article>
 
