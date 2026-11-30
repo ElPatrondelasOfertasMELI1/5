@@ -44,6 +44,10 @@ let banks = [];
 
 let bankLogoBase64 = "";
 
+let bannerImageBase64 = "";
+let editingBannerId = null;
+let banners = [];
+
 let dailyStatistics = [];
 
 let dailyUsersChart = null;
@@ -401,6 +405,350 @@ function setupImagePreviews() {
   }
 
 }
+
+/* =====================================
+   BANNERS PUBLICITARIOS
+===================================== */
+
+function setupBannerImagePreview() {
+
+  const input = document.getElementById("bannerImage");
+  const preview = document.getElementById("bannerImagePreview");
+
+  if (!input) return;
+
+  input.addEventListener("change", async () => {
+
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    try {
+
+      bannerImageBase64 = await imageToBase64(file, 1200, 0.70);
+
+      if (preview) {
+        preview.innerHTML = `
+          <img
+            src="${bannerImageBase64}"
+            class="admin-image-preview"
+            alt="Vista previa del banner"
+          >
+        `;
+      }
+
+    } catch (error) {
+
+      console.error(error);
+
+      showMessage("❌ No se pudo procesar la imagen.", "error");
+
+    }
+
+  });
+
+}
+
+async function loadBanners() {
+
+  const snapshot = await getDocs(collection(db, "banners"));
+
+  banners = snapshot.docs.map(item => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  renderBanners();
+
+}
+
+function renderBanners() {
+
+  const container = document.getElementById("bannersList");
+
+  if (!container) return;
+
+  if (!banners.length) {
+
+    container.innerHTML = "<p>No hay banners guardados todavía.</p>";
+
+    return;
+
+  }
+
+  container.innerHTML = banners.map(banner => `
+
+    <div class="admin-list-item">
+
+      <div class="admin-item-main">
+
+        ${
+          banner.image
+            ? `
+              <img
+                src="${banner.image}"
+                class="admin-list-image"
+                alt=""
+              >
+            `
+            : `
+              <div class="admin-list-image no-image">
+                📢
+              </div>
+            `
+        }
+
+        <div>
+
+          <strong>
+            ${escapeHTML(banner.title || "Banner")}
+          </strong>
+
+          <small>
+            ${banner.active ? "🟢 Activo" : "🔴 Desactivado"}
+          </small>
+
+          <small>
+            👆 ${numberValue(banner.clicks)} clics
+          </small>
+
+        </div>
+
+      </div>
+
+      <div class="admin-list-actions">
+
+        <button
+          type="button"
+          class="edit-button"
+          data-edit-banner="${escapeHTML(banner.id)}"
+        >
+          ✏️
+        </button>
+
+        <button
+          type="button"
+          class="delete-button"
+          data-delete-banner="${escapeHTML(banner.id)}"
+        >
+          🗑️
+        </button>
+
+      </div>
+
+    </div>
+
+  `).join("");
+
+  container.querySelectorAll("[data-edit-banner]").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+      editBanner(button.dataset.editBanner);
+
+    });
+
+  });
+
+  container.querySelectorAll("[data-delete-banner]").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+      deleteBanner(button.dataset.deleteBanner);
+
+    });
+
+  });
+
+}
+
+async function saveBanner(event) {
+
+  event.preventDefault();
+
+  try {
+
+    const title = document.getElementById("bannerTitle").value.trim();
+
+    const link = document.getElementById("bannerLink").value.trim();
+
+    const active = document.getElementById("bannerActive").value === "true";
+
+    if (!title || !link) {
+
+      showMessage("❌ Completa el nombre y el enlace.", "error");
+
+      return;
+
+    }
+
+    let validLink;
+
+    try {
+
+      validLink = new URL(link);
+
+    } catch {
+
+      showMessage("❌ El enlace no es válido.", "error");
+
+      return;
+
+    }
+
+    if (
+      validLink.protocol !== "https:" &&
+      validLink.protocol !== "http:"
+    ) {
+
+      showMessage("❌ El enlace debe comenzar con http:// o https://.", "error");
+
+      return;
+
+    }
+
+    const existing = banners.find(item => item.id === editingBannerId);
+
+    const image = bannerImageBase64 || existing?.image || "";
+
+    if (!image) {
+
+      showMessage("❌ Selecciona una imagen para el banner.", "error");
+
+      return;
+
+    }
+
+    if (image.length > 900000) {
+
+      showMessage(
+        "❌ La imagen sigue siendo muy pesada. Prueba con una imagen más pequeña.",
+        "error"
+      );
+
+      return;
+
+    }
+
+    const id = editingBannerId || crypto.randomUUID();
+
+    await setDoc(
+      doc(db, "banners", id),
+      {
+        title,
+        image,
+        link,
+        active,
+        clicks: existing?.clicks || 0,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
+
+    editingBannerId = null;
+    bannerImageBase64 = "";
+
+    document.getElementById("bannerForm").reset();
+
+    document.getElementById("bannerImagePreview").innerHTML = "";
+
+    document.getElementById("saveBannerButton").textContent = "💾 GUARDAR BANNER";
+
+    await loadBanners();
+
+    showMessage("✅ Banner guardado correctamente.");
+
+  } catch (error) {
+
+    console.error("Error guardando banner:", error);
+
+    showMessage("❌ No se pudo guardar el banner.", "error");
+
+  }
+
+}
+
+function editBanner(id) {
+
+  const banner = banners.find(item => item.id === id);
+
+  if (!banner) return;
+
+  editingBannerId = id;
+
+  bannerImageBase64 = banner.image || "";
+
+  document.getElementById("bannerTitle").value = banner.title || "";
+
+  document.getElementById("bannerLink").value = banner.link || "";
+
+  document.getElementById("bannerActive").value =
+    banner.active === false ? "false" : "true";
+
+  const preview = document.getElementById("bannerImagePreview");
+
+  if (preview) {
+
+    preview.innerHTML = banner.image
+      ? `
+        <img
+          src="${banner.image}"
+          class="admin-image-preview"
+          alt="Vista previa"
+        >
+      `
+      : "";
+
+  }
+
+  document.getElementById("saveBannerButton").textContent = "💾 ACTUALIZAR BANNER";
+
+  document.getElementById("bannerForm").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+}
+
+async function deleteBanner(id) {
+
+  if (!confirm("¿Eliminar este banner definitivamente?")) return;
+
+  try {
+
+    await deleteDoc(doc(db, "banners", id));
+
+    if (editingBannerId === id) {
+
+      editingBannerId = null;
+      bannerImageBase64 = "";
+
+      document.getElementById("bannerForm").reset();
+
+      document.getElementById("bannerImagePreview").innerHTML = "";
+
+      document.getElementById("saveBannerButton").textContent =
+        "💾 GUARDAR BANNER";
+
+    }
+
+    await loadBanners();
+
+    showMessage("🗑️ Banner eliminado.");
+
+  } catch (error) {
+
+    console.error("Error eliminando banner:", error);
+
+    showMessage("❌ No se pudo eliminar el banner.", "error");
+
+  }
+
+}
+
+/* =====================================
+   FIN BANNERS PUBLICITARIOS
+===================================== */
 
 /* =====================================
    TABS
@@ -3423,6 +3771,10 @@ function setupForms() {
       saveSettings
     );
 
+document
+  .getElementById("bannerForm")
+  ?.addEventListener("submit", saveBanner);
+
   document
     .getElementById(
       "couponCode"
@@ -3585,14 +3937,17 @@ async function initializeAdmin() {
 
     setupBankLogoPreview();
 
+setupBannerImagePreview();
+
     await Promise.all([
-      loadCategories(),
-      loadBanks(),
-      loadOffers(),
-      loadCoupons(),
-      loadMercadoPago(),
-      loadSettings()
-    ]);
+  loadCategories(),
+  loadBanks(),
+  loadOffers(),
+  loadCoupons(),
+  loadMercadoPago(),
+  loadSettings(),
+  loadBanners()
+]);
 
     await loadStats();
 
