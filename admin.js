@@ -287,7 +287,66 @@ function imageToBase64(
   );
 
 }
+// ========================================
+// LOGOS DE BANCOS - PNG TRANSPARENTE
+// ========================================
 
+function bankLogoToBase64(file, maxSize = 500) {
+
+  return new Promise((resolve, reject) => {
+
+    const reader = new FileReader();
+
+    reader.onload = event => {
+
+      const img = new Image();
+
+      img.onload = () => {
+
+        const canvas = document.createElement("canvas");
+
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxSize || height > maxSize) {
+
+          const ratio = Math.min(
+            maxSize / width,
+            maxSize / height
+          );
+
+          width *= ratio;
+          height *= ratio;
+
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // PNG conserva transparencia
+        resolve(canvas.toDataURL("image/png"));
+
+      };
+
+      img.onerror = reject;
+
+      img.src = event.target.result;
+
+    };
+
+    reader.onerror = reject;
+
+    reader.readAsDataURL(file);
+
+  });
+
+}
 /* =====================================
    PREVISUALIZACIÓN IMAGEN OFERTA
 ===================================== */
@@ -1524,11 +1583,10 @@ function setupBankLogoPreview() {
       try {
 
         bankLogoBase64 =
-          await imageToBase64(
-            file,
-            500,
-            0.82
-          );
+  await bankLogoToBase64(
+    file,
+    500
+  );
 
         if (preview) {
 
