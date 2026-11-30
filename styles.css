@@ -1590,3 +1590,67 @@ footer {
   }
 
 }
+
+/* =====================================================
+   LOGOS GRANDES Y FLOTANTES EN TARJETAS DE CUPONES
+===================================================== */
+
+/* Conserva el espacio de la fila del banco */
+.coupon-heading {
+  position: static;
+  overflow: visible;
+}
+
+/* El nombre del banco queda delante del logo */
+.coupon-heading .coupon-name {
+  position: static;
+  overflow: visible;
+}
+
+/* Texto del banco */
+.coupon-heading .coupon-name span {
+  position: relative;
+  z-index: 2;
+}
+
+/* Logo flotante */
+.coupon-heading .coupon-bank-logo {
+  position: absolute;
+  top: 47px;
+  right: 10px;
+  z-index: 1;
+
+  width: 82px;
+  height: 82px;
+  max-width: none;
+
+  object-fit: contain;
+  padding: 0;
+
+  background: transparent;
+  border: none;
+  border-radius: 0;
+
+  opacity: .22;
+  filter: drop-shadow(0 3px 5px rgba(0,0,0,.12));
+
+  pointer-events: none;
+}
+
+/* Mantener el código y descuento por delante */
+.coupon-main,
+.coupon-details,
+.coupon-footer {
+  position: relative;
+  z-index: 2;
+}
+
+/* Mantener el tamaño acordado también en escritorio */
+@media (min-width: 700px) {
+  .coupon-card {
+    flex-basis: 270px;
+  }
+}
+
+
+
