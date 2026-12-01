@@ -2943,13 +2943,27 @@ async function loadBannerAds() {
 
         if (!slides.length) return;
 
+        
         currentSlide = (currentSlide + 1) % slides.length;
 
-        slides[currentSlide].scrollIntoView({
-          behavior: "smooth",
-          block: "nearest",
-          inline: "center"
+        const slide = slides[currentSlide];
+
+        const containerRect =
+          container.getBoundingClientRect();
+
+        const slideRect =
+          slide.getBoundingClientRect();
+
+        const targetLeft =
+          container.scrollLeft +
+          (slideRect.left - containerRect.left) -
+          (container.clientWidth - slide.clientWidth) / 2;
+
+        container.scrollTo({
+          left: targetLeft,
+          behavior: "smooth"
         });
+
 
       }, 4000);
 
