@@ -156,20 +156,31 @@ function getCouponTiming(coupon) {
     };
   }
 
-  const now = new Date();
+  const now = Date.now();
 
-  const start = parseMexicoDate(coupon.couponStartDate);
-  const end = parseMexicoDate(coupon.couponEndDate);
+  const start = parseMexicoDate(
+    coupon.couponStartDate
+  );
 
-  if (start && now < start) {
+  const end = parseMexicoDate(
+    coupon.couponEndDate
+  );
+
+  if (
+    Number.isFinite(start) &&
+    now < start
+  ) {
     return {
       mode: "scheduled",
-      remaining: start.getTime() - now.getTime(),
+      remaining: start - now,
       target: start
     };
   }
 
-  if (end && now > end) {
+  if (
+    Number.isFinite(end) &&
+    now >= end
+  ) {
     return {
       mode: "expired",
       remaining: 0,
@@ -177,10 +188,12 @@ function getCouponTiming(coupon) {
     };
   }
 
-  if (end) {
+  if (
+    Number.isFinite(end)
+  ) {
     return {
       mode: "active",
-      remaining: end.getTime() - now.getTime(),
+      remaining: end - now,
       target: end
     };
   }
@@ -190,6 +203,7 @@ function getCouponTiming(coupon) {
     remaining: 0,
     target: null
   };
+
 }
 
 
@@ -1931,44 +1945,31 @@ function startCouponCountdowns() {
 // COPIAR CUPÓN
 // ========================================
 
-function copyCoupon(
-  couponId
-) {
+async function copyCoupon(couponId) {
 
-  const coupon =
-    coupons.find(
-      item =>
-        item.id ===
-        couponId
-    );
+  const coupon = coupons.find(
+    item => item.id === couponId
+  );
 
   if (!coupon) return;
 
-const timing = getCouponTiming(coupon);
+  const timing = getCouponTiming(coupon);
 
-if (
-  timing?.mode === "expired" ||
-  String(coupon.status || "").toLowerCase() === "soldout" ||
-  String(coupon.status || "").toLowerCase() === "agotado"
-) {
-  return;
-}
+  if (
+    timing?.mode === "expired" ||
+    String(coupon.status || "").toLowerCase() === "soldout" ||
+    String(coupon.status || "").toLowerCase() === "agotado"
+  ) {
+    return;
+  }
 
-  const code =
-    String(
-      coupon.code || ""
-    )
-      .toUpperCase()
-      .trim();
+  const code = String(
+    coupon.code || ""
+  ).toUpperCase().trim();
 
   if (!code) {
-
-    openMercadoLibre(
-      coupon
-    );
-
+    openMercadoLibre(coupon);
     return;
-
   }
 
   let copied = false;
@@ -1977,14 +1978,10 @@ if (
 
     if (
       navigator.clipboard &&
-      typeof navigator
-        .clipboard
-        .writeText ===
-        "function"
+      typeof navigator.clipboard.writeText === "function"
     ) {
 
-      navigator.clipboard
-        .writeText(code);
+      await navigator.clipboard.writeText(code);
 
       copied = true;
 
@@ -1992,45 +1989,41 @@ if (
 
   } catch (error) {
 
-    console.warn(
-      "Clipboard:",
-      error
-    );
+    console.warn("Clipboard:", error);
 
   }
 
   if (!copied) {
 
-    copied =
-      copyWithExecCommand(
-        code
-      );
+    copied = copyWithExecCommand(code);
 
   }
 
-    registerCouponCopy(
-    couponId
-  );
+  if (!copied) {
 
-  const button =
-    document.querySelector(
-      `[data-copy-coupon="${couponId}"]`
-    );
+    alert("No se pudo copiar el cupón. Intenta nuevamente.");
+
+    openMercadoLibre(coupon);
+
+    return;
+
+  }
+
+  registerCouponCopy(couponId);
+
+  const button = document.querySelector(
+    `[data-copy-coupon="${couponId}"]`
+  );
 
   if (button) {
 
-    button.classList.add(
-      "copied"
-    );
+    button.classList.add("copied");
 
-    button.textContent =
-      "✅ CUPÓN COPIADO";
+    button.textContent = "✅ CUPÓN COPIADO";
 
   }
 
-  openMercadoLibre(
-    coupon
-  );
+  openMercadoLibre(coupon);
 
 }
 
