@@ -107,7 +107,6 @@ function getMexicoDate() {
 
 }
 
-
 // ========================================
 // TEMPORIZADOR DE CUPONES - MÉXICO
 // ========================================
@@ -148,14 +147,9 @@ function parseMexicoDate(value) {
 
 function getCouponTiming(coupon) {
 
-  const timerEnabled =
-    coupon.couponTimerEnabled === true ||
-    String(coupon.couponTimerEnabled).toLowerCase() === "true" ||
-    coupon.couponTimerEnabled === 1;
-
-  if (!timerEnabled) {
+  if (!coupon.couponTimerEnabled) {
     return {
-      mode: "normal",
+      mode: "active",
       remaining: 0,
       target: null
     };
@@ -193,7 +187,9 @@ function getCouponTiming(coupon) {
     };
   }
 
-  if (Number.isFinite(end)) {
+  if (
+    Number.isFinite(end)
+  ) {
     return {
       mode: "active",
       remaining: end - now,
@@ -202,13 +198,12 @@ function getCouponTiming(coupon) {
   }
 
   return {
-    mode: "normal",
+    mode: "active",
     remaining: 0,
     target: null
   };
 
 }
-
 
 function formatCouponCountdown(target) {
 
@@ -217,9 +212,12 @@ function formatCouponCountdown(target) {
     target - Date.now()
   );
 
-  // Horas acumuladas, sin días
+  const days = Math.floor(
+    remaining / 86400000
+  );
+
   const hours = Math.floor(
-    remaining / 3600000
+    (remaining % 86400000) / 3600000
   );
 
   const minutes = Math.floor(
@@ -231,13 +229,13 @@ function formatCouponCountdown(target) {
   );
 
   return (
-    `${String(hours).padStart(2, "0")}:` +
-    `${String(minutes).padStart(2, "0")}:` +
-    `${String(seconds).padStart(2, "0")}`
+    `${days}d ` +
+    `${String(hours).padStart(2, "0")}h ` +
+    `${String(minutes).padStart(2, "0")}m ` +
+    `${String(seconds).padStart(2, "0")}s`
   );
 
 }
-
 
 // ========================================
 // VISITANTE ÚNICO
@@ -1710,36 +1708,30 @@ function renderCouponCard(coupon) {
         </div>
 
         ${
-  (
-  coupon.couponTimerEnabled === true ||
-  String(coupon.couponTimerEnabled).toLowerCase() === "true" ||
-  coupon.couponTimerEnabled === 1
-) &&
-  timing.target !== null &&
-  Number.isFinite(timing.target) &&
-  (
-    timing.mode === "scheduled" ||
-    timing.mode === "active" ||
-    timing.mode === "warning"
-  )
-    ? `
-      <div
-        class="coupon-timer"
-        data-coupon-countdown="${escapeHTML(coupon.id)}"
-        data-target="${timing.target}"
-      >
-        ${
-          timing.mode === "scheduled"
-            ? "⏳ INICIA EN "
-            : timing.mode === "warning"
-            ? "🔥 TERMINA EN "
-            : "⏳ TIEMPO RESTANTE "
+          timing &&
+          (
+            timing.mode === "scheduled" ||
+            timing.mode === "active" ||
+            timing.mode === "warning"
+          )
+            ? `
+              <div
+                class="coupon-timer"
+                data-coupon-countdown="${escapeHTML(coupon.id)}"
+                data-target="${timing.target}"
+              >
+                ${
+                  timing.mode === "scheduled"
+                    ? "⏳ INICIA EN "
+                    : timing.mode === "warning"
+                    ? "🔥 TERMINA EN "
+                    : "⏳ TIEMPO RESTANTE "
+                }
+                ${formatCouponCountdown(timing.target)}
+              </div>
+            `
+            : ""
         }
-        ${formatCouponCountdown(timing.target)}
-      </div>
-    `
-    : ""
-}
 
       </div>
 
@@ -1906,10 +1898,10 @@ function startCouponCountdowns() {
 
         // Actualizar cuenta regresiva en vivo
         if (
-  coupon.couponTimerEnabled === true ||
-  String(coupon.couponTimerEnabled).toLowerCase() === "true" ||
-  coupon.couponTimerEnabled === 1
-) {
+          newMode === "scheduled" ||
+          newMode === "active" ||
+          newMode === "warning"
+        ) {
 
           const timer = card.querySelector(
             "[data-coupon-countdown]"
@@ -1945,36 +1937,48 @@ function startCouponCountdowns() {
 
 }
 
-
 // ========================================
 // COPIAR CUPÓN
 // ========================================
 
-async function copyCoupon(couponId) {
+function copyCoupon(
+  couponId
+) {
 
-  const coupon = coupons.find(
-    item => item.id === couponId
-  );
+  const coupon =
+    coupons.find(
+      item =>
+        item.id ===
+        couponId
+    );
 
   if (!coupon) return;
 
-  const timing = getCouponTiming(coupon);
+const timing = getCouponTiming(coupon);
 
-  if (
-    timing?.mode === "expired" ||
-    String(coupon.status || "").toLowerCase() === "soldout" ||
-    String(coupon.status || "").toLowerCase() === "agotado"
-  ) {
-    return;
-  }
+if (
+  timing?.mode === "expired" ||
+  String(coupon.status || "").toLowerCase() === "soldout" ||
+  String(coupon.status || "").toLowerCase() === "agotado"
+) {
+  return;
+}
 
-  const code = String(
-    coupon.code || ""
-  ).toUpperCase().trim();
+  const code =
+    String(
+      coupon.code || ""
+    )
+      .toUpperCase()
+      .trim();
 
   if (!code) {
-    openMercadoLibre(coupon);
+
+    openMercadoLibre(
+      coupon
+    );
+
     return;
+
   }
 
   let copied = false;
@@ -1983,10 +1987,14 @@ async function copyCoupon(couponId) {
 
     if (
       navigator.clipboard &&
-      typeof navigator.clipboard.writeText === "function"
+      typeof navigator
+        .clipboard
+        .writeText ===
+        "function"
     ) {
 
-      await navigator.clipboard.writeText(code);
+      navigator.clipboard
+        .writeText(code);
 
       copied = true;
 
@@ -1994,41 +2002,45 @@ async function copyCoupon(couponId) {
 
   } catch (error) {
 
-    console.warn("Clipboard:", error);
+    console.warn(
+      "Clipboard:",
+      error
+    );
 
   }
 
   if (!copied) {
 
-    copied = copyWithExecCommand(code);
+    copied =
+      copyWithExecCommand(
+        code
+      );
 
   }
 
-  if (!copied) {
-
-    alert("No se pudo copiar el cupón. Intenta nuevamente.");
-
-    openMercadoLibre(coupon);
-
-    return;
-
-  }
-
-  registerCouponCopy(couponId);
-
-  const button = document.querySelector(
-    `[data-copy-coupon="${couponId}"]`
+    registerCouponCopy(
+    couponId
   );
+
+  const button =
+    document.querySelector(
+      `[data-copy-coupon="${couponId}"]`
+    );
 
   if (button) {
 
-    button.classList.add("copied");
+    button.classList.add(
+      "copied"
+    );
 
-    button.textContent = "✅ CUPÓN COPIADO";
+    button.textContent =
+      "✅ CUPÓN COPIADO";
 
   }
 
-  openMercadoLibre(coupon);
+  openMercadoLibre(
+    coupon
+  );
 
 }
 
@@ -2741,7 +2753,6 @@ await loadCoupons();
 }
 
 initializeApp();
-
 
 /* =====================================================
    CARRUSEL PUBLICITARIO - EL PATRÓN DE LAS OFERTAS
