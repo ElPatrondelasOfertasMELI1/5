@@ -1608,7 +1608,7 @@ function renderCouponCard(coupon) {
   } else if (timing?.mode === "expired") {
 
     statusClass = "expired";
-    statusText = "🔴 AGOTADO";
+    statusText = "🔴 CUPÓN VENCIDO";
 
   } else if (
     rawStatus === "soon" ||
@@ -1793,7 +1793,7 @@ function renderCouponCard(coupon) {
                 class="coupon-copy view-offer-button"
                 data-view-offer="${escapeHTML(coupon.id)}"
               >
-                👀 VER OFERTA
+                👀 VER OFERTAS
               </button>
             `
             : `
@@ -1818,7 +1818,6 @@ function renderCouponCard(coupon) {
   `;
 
 }
-
 
 // ========================================
 // ACTUALIZACIÓN AUTOMÁTICA DE CUPONES
