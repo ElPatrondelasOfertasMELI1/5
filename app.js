@@ -1629,6 +1629,22 @@ function renderCouponCard(coupon) {
 
   const timing = getCouponTiming(coupon);
 
+  // =====================================
+  // CUPÓN MÁS COPIADO — TOP 🔥
+  // =====================================
+
+  const maxCopies = coupons.reduce(
+    (max, item) => Math.max(
+      max,
+      Number(item.copies || 0)
+    ),
+    0
+  );
+
+  const isTopCoupon =
+    maxCopies > 0 &&
+    Number(coupon.copies || 0) === maxCopies;
+
   const rawStatus = String(
     coupon.status || "active"
   ).toLowerCase();
@@ -1707,11 +1723,21 @@ function renderCouponCard(coupon) {
 
   return `
 
-    <article
-      class="coupon-card ${statusClass}"
-      data-coupon-id="${escapeHTML(coupon.id)}"
-      data-timing-mode="${timing?.mode || "normal"}"
-    >
+   <article
+  class="coupon-card ${statusClass}${isTopCoupon ? " top-coupon" : ""}"
+  data-coupon-id="${escapeHTML(coupon.id)}"
+  data-timing-mode="${timing?.mode || "normal"}"
+>
+
+      ${
+        isTopCoupon
+          ? `
+            <div class="coupon-top-badge">
+              🔥 TOP
+            </div>
+          `
+          : ""
+      }
 
       <div class="coupon-topline">
 
