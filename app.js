@@ -142,41 +142,250 @@ function parseMexicoDate(value) {
 
 }
 
-function getCouponTiming(coupon, now = Date.now()) {
+function renderCouponCard(coupon) {
 
-  if (coupon.timerEnabled !== true) {
-    return null;
-  }
+  const timing = getCouponTiming(coupon);
 
-  const start = parseMexicoDate(coupon.startDate);
-  const end = parseMexicoDate(coupon.endDate);
+  const rawStatus = String(
+    coupon.status || "active"
+  ).toLowerCase();
 
-  if (
-    !Number.isFinite(start) ||
-    !Number.isFinite(end) ||
-    end <= start
+  let statusClass = "active";
+  let statusText = "🟢 ACTIVO";
+
+  if (timing?.mode === "scheduled") {
+
+    statusClass = "scheduled";
+    statusText = "⏳ PROGRAMADO";
+
+  } else if (timing?.mode === "expired") {
+
+    statusClass = "expired";
+    statusText = "🔴 CUPÓN VENCIDO";
+
+  } else if (timing?.mode === "warning") {
+
+    statusClass = "warning";
+    statusText = "🟠 POR AGOTARSE";
+
+  } else if (
+    rawStatus === "soon" ||
+    rawStatus === "por_agotarse" ||
+    rawStatus === "por agotarse"
   ) {
-    return null;
+
+    statusClass = "warning";
+    statusText = "🟠 POR AGOTARSE";
+
+  } else if (
+    rawStatus === "soldout" ||
+    rawStatus === "agotado"
+  ) {
+
+    statusClass = "expired";
+    statusText = "🔴 AGOTADO";
+
+  } else if (timing?.mode === "active") {
+
+    statusClass = "active";
+    statusText = "🟢 CUPÓN ACTIVO";
+
   }
 
-  if (now < start) {
-    return {
-      mode: "scheduled",
-      target: start
-    };
-  }
+  const code = String(
+    coupon.code || ""
+  ).toUpperCase().trim();
 
-  if (now >= end) {
-    return {
-      mode: "expired",
-      target: null
-    };
-  }
+  const visibleLength = Math.ceil(code.length / 2);
+  const hiddenLength = code.length - visibleLength;
 
-  return {
-    mode: "active",
-    target: end
-  };
+  const visibleCode = code.substring(0, visibleLength);
+  const hiddenCode = "*".repeat(hiddenLength);
+
+  const isSoldOut = statusClass === "expired";
+
+  const bank = banks.find(
+    item =>
+      String(item.id) ===
+      String(coupon.bankId || "")
+  );
+
+  const isRelampago =
+    String(coupon.section || "").toLowerCase() ===
+    "relampago";
+
+  const bankName = isRelampago
+    ? "Mercado Libre"
+    : (bank?.name || "");
+
+  const bankLogo = isRelampago
+    ? MERCADO_LIBRE_LOGO
+    : (bank?.logo ? String(bank.logo).trim() : "");
+
+  return `
+
+    <article
+      class="coupon-card ${statusClass}"
+      data-coupon-id="${escapeHTML(coupon.id)}"
+      data-timing-mode="${timing?.mode || "normal"}"
+    >
+
+      <div class="coupon-topline">
+
+        <div class="coupon-status">
+          ${statusText}
+        </div>
+
+        ${
+          timing &&
+          (
+            timing.mode === "scheduled" ||
+            timing.mode === "active" ||
+            timing.mode === "warning"
+          )
+            ? `
+              <div
+                class="coupon-timer"
+                data-coupon-countdown="${escapeHTML(coupon.id)}"
+                data-target="${timing.target}"
+              >
+                ${
+                  timing.mode === "scheduled"
+                    ? "⏳ INICIA EN "
+                    : timing.mode === "warning"
+                    ? "🔥 TERMINA EN "
+                    : "⏳ TIEMPO RESTANTE "
+                }
+                ${formatCouponCountdown(timing.target)}
+              </div>
+            `
+            : ""
+        }
+
+      </div>
+
+      <div class="coupon-heading">
+
+        ${
+          coupon.name
+            ? `
+              <div class="coupon-title">
+                🏷️ ${escapeHTML(coupon.name)}
+              </div>
+            `
+            : ""
+        }
+
+        ${
+          bankName
+            ? `
+              <div class="coupon-name">
+
+                ${
+                  bankLogo
+                    ? `
+                      <img
+                        src="${escapeHTML(bankLogo)}"
+                        alt="${escapeHTML(bankName)}"
+                        class="coupon-bank-logo"
+                        loading="lazy"
+                      >
+                    `
+                    : `
+                      <span class="coupon-bank-icon">
+                        🏦
+                      </span>
+                    `
+                }
+
+                <span>
+                  ${escapeHTML(bankName)}
+                </span>
+
+              </div>
+            `
+            : ""
+        }
+
+      </div>
+
+      <div class="coupon-main">
+
+        <div class="coupon-discount">
+          ${escapeHTML(coupon.discount || "DESCUENTO")}
+        </div>
+
+        <div class="coupon-code">
+
+          <span class="coupon-code-visible">
+            ${escapeHTML(visibleCode)}
+          </span>
+
+          <span class="coupon-code-hidden">
+            ${escapeHTML(hiddenCode)}
+          </span>
+
+        </div>
+
+      </div>
+
+      <div class="coupon-details">
+
+        ${
+          coupon.minimumPurchase
+            ? `
+              <div class="coupon-info">
+                Mín. <strong>${money(coupon.minimumPurchase)}</strong>
+              </div>
+            `
+            : ""
+        }
+
+        ${
+          coupon.maximumDiscount
+            ? `
+              <div class="coupon-info">
+                Tope <strong>${money(coupon.maximumDiscount)}</strong>
+              </div>
+            `
+            : ""
+        }
+
+      </div>
+
+      <div class="coupon-footer">
+
+        ${
+          isSoldOut
+            ? `
+              <button
+                type="button"
+                class="coupon-copy view-offer-button"
+                data-view-offer="${escapeHTML(coupon.id)}"
+              >
+                👀 VER OFERTAS
+              </button>
+            `
+            : `
+              <button
+                type="button"
+                class="coupon-copy"
+                data-copy-coupon="${escapeHTML(coupon.id)}"
+              >
+                📋 COPIAR CUPÓN
+              </button>
+            `
+        }
+
+        <small class="coupon-copies">
+          📋 ${Number(coupon.copies || 0)} copias
+        </small>
+
+      </div>
+
+    </article>
+
+  `;
 
 }
 
@@ -1610,6 +1819,11 @@ function renderCouponCard(coupon) {
     statusClass = "expired";
     statusText = "🔴 CUPÓN VENCIDO";
 
+  } else if (timing?.mode === "warning") {
+
+    statusClass = "warning";
+    statusText = "🟠 POR AGOTARSE";
+
   } else if (
     rawStatus === "soon" ||
     rawStatus === "por_agotarse" ||
@@ -1679,14 +1893,26 @@ function renderCouponCard(coupon) {
         </div>
 
         ${
-          timing?.mode === "scheduled"
+          timing &&
+          (
+            timing.mode === "scheduled" ||
+            timing.mode === "active" ||
+            timing.mode === "warning"
+          )
             ? `
               <div
                 class="coupon-timer"
                 data-coupon-countdown="${escapeHTML(coupon.id)}"
                 data-target="${timing.target}"
               >
-                INICIA EN ${formatCouponCountdown(timing.target)}
+                ${
+                  timing.mode === "scheduled"
+                    ? "⏳ INICIA EN "
+                    : timing.mode === "warning"
+                    ? "🔥 TERMINA EN "
+                    : "⏳ TIEMPO RESTANTE "
+                }
+                ${formatCouponCountdown(timing.target)}
               </div>
             `
             : ""
@@ -1847,6 +2073,7 @@ function startCouponCountdowns() {
 
         const newMode = timing?.mode || "normal";
 
+        // Cambiar tarjeta cuando cambia su estado
         if (card.dataset.timingMode !== newMode) {
 
           needsRender = true;
@@ -1854,16 +2081,28 @@ function startCouponCountdowns() {
 
         }
 
-        if (newMode === "scheduled") {
+        // Actualizar cuenta regresiva en vivo
+        if (
+          newMode === "scheduled" ||
+          newMode === "active" ||
+          newMode === "warning"
+        ) {
 
           const timer = card.querySelector(
             "[data-coupon-countdown]"
           );
 
-          if (timer) {
+          if (timer && timing.target) {
+
+            const label =
+              newMode === "scheduled"
+                ? "⏳ INICIA EN "
+                : newMode === "warning"
+                ? "🔥 TERMINA EN "
+                : "⏳ TIEMPO RESTANTE ";
 
             timer.textContent =
-              "INICIA EN " +
+              label +
               formatCouponCountdown(timing.target);
 
           }
@@ -1872,8 +2111,11 @@ function startCouponCountdowns() {
 
       });
 
+    // Redibujar cuando cambie de estado
     if (needsRender) {
+
       renderCouponSections();
+
     }
 
   }, 1000);
