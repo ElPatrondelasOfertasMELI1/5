@@ -2521,6 +2521,15 @@ function editCoupon(id) {
     coupon.status ||
     "active";
 
+document.getElementById("couponTimerEnabled").value =
+  coupon.timerEnabled === true ? "true" : "false";
+
+document.getElementById("couponStartDate").value =
+  coupon.startDate || "";
+
+document.getElementById("couponEndDate").value =
+  coupon.endDate || "";
+
   const discountValue =
   String(
     coupon.discount || ""
