@@ -214,12 +214,9 @@ function formatCouponCountdown(target) {
     target - Date.now()
   );
 
-  const days = Math.floor(
-    remaining / 86400000
-  );
-
+  // Horas acumuladas, sin días
   const hours = Math.floor(
-    (remaining % 86400000) / 3600000
+    remaining / 3600000
   );
 
   const minutes = Math.floor(
@@ -231,10 +228,9 @@ function formatCouponCountdown(target) {
   );
 
   return (
-    `${days}d ` +
-    `${String(hours).padStart(2, "0")}h ` +
-    `${String(minutes).padStart(2, "0")}m ` +
-    `${String(seconds).padStart(2, "0")}s`
+    `${String(hours).padStart(2, "0")}:` +
+    `${String(minutes).padStart(2, "0")}:` +
+    `${String(seconds).padStart(2, "0")}`
   );
 
 }
@@ -1711,30 +1707,32 @@ function renderCouponCard(coupon) {
         </div>
 
         ${
-          timing &&
-          (
-            timing.mode === "scheduled" ||
-            timing.mode === "active" ||
-            timing.mode === "warning"
-          )
-            ? `
-              <div
-                class="coupon-timer"
-                data-coupon-countdown="${escapeHTML(coupon.id)}"
-                data-target="${timing.target}"
-              >
-                ${
-                  timing.mode === "scheduled"
-                    ? "⏳ INICIA EN "
-                    : timing.mode === "warning"
-                    ? "🔥 TERMINA EN "
-                    : "⏳ TIEMPO RESTANTE "
-                }
-                ${formatCouponCountdown(timing.target)}
-              </div>
-            `
-            : ""
+  coupon.couponTimerEnabled === true &&
+  timing.target !== null &&
+  Number.isFinite(timing.target) &&
+  (
+    timing.mode === "scheduled" ||
+    timing.mode === "active" ||
+    timing.mode === "warning"
+  )
+    ? `
+      <div
+        class="coupon-timer"
+        data-coupon-countdown="${escapeHTML(coupon.id)}"
+        data-target="${timing.target}"
+      >
+        ${
+          timing.mode === "scheduled"
+            ? "⏳ INICIA EN "
+            : timing.mode === "warning"
+            ? "🔥 TERMINA EN "
+            : "⏳ TIEMPO RESTANTE "
         }
+        ${formatCouponCountdown(timing.target)}
+      </div>
+    `
+    : ""
+}
 
       </div>
 
