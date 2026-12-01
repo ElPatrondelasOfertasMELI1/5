@@ -599,6 +599,46 @@
   value="active"
 >
 
+
+<!-- TEMPORIZADOR DEL CUPÓN -->
+
+<div class="coupon-timer-config">
+
+  <label for="couponTimerEnabled">
+    ⏳ Temporizador del cupón
+  </label>
+
+  <select id="couponTimerEnabled">
+    <option value="false">🔴 Desactivado</option>
+    <option value="true">🟢 Activado</option>
+  </select>
+
+  <label for="couponStartDate">
+    📅 Fecha y hora de inicio
+  </label>
+
+  <input
+    type="datetime-local"
+    id="couponStartDate"
+  >
+
+  <label for="couponEndDate">
+    ⏰ Fecha y hora de finalización
+  </label>
+
+  <input
+    type="datetime-local"
+    id="couponEndDate"
+  >
+
+  <small>
+    El cupón podrá programarse para aparecer y dejar de estar
+    disponible automáticamente.
+  </small>
+
+</div>
+
+
           <!-- DESCUENTO -->
 
          <label for="couponDiscount">
