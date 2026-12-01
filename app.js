@@ -148,9 +148,14 @@ function parseMexicoDate(value) {
 
 function getCouponTiming(coupon) {
 
-  if (!coupon.couponTimerEnabled) {
+  const timerEnabled =
+    coupon.couponTimerEnabled === true ||
+    String(coupon.couponTimerEnabled).toLowerCase() === "true" ||
+    coupon.couponTimerEnabled === 1;
+
+  if (!timerEnabled) {
     return {
-      mode: "active",
+      mode: "normal",
       remaining: 0,
       target: null
     };
@@ -188,9 +193,7 @@ function getCouponTiming(coupon) {
     };
   }
 
-  if (
-    Number.isFinite(end)
-  ) {
+  if (Number.isFinite(end)) {
     return {
       mode: "active",
       remaining: end - now,
@@ -199,7 +202,7 @@ function getCouponTiming(coupon) {
   }
 
   return {
-    mode: "active",
+    mode: "normal",
     remaining: 0,
     target: null
   };
@@ -1707,7 +1710,11 @@ function renderCouponCard(coupon) {
         </div>
 
         ${
-  coupon.couponTimerEnabled === true &&
+  (
+  coupon.couponTimerEnabled === true ||
+  String(coupon.couponTimerEnabled).toLowerCase() === "true" ||
+  coupon.couponTimerEnabled === 1
+) &&
   timing.target !== null &&
   Number.isFinite(timing.target) &&
   (
@@ -1899,10 +1906,10 @@ function startCouponCountdowns() {
 
         // Actualizar cuenta regresiva en vivo
         if (
-          newMode === "scheduled" ||
-          newMode === "active" ||
-          newMode === "warning"
-        ) {
+  coupon.couponTimerEnabled === true ||
+  String(coupon.couponTimerEnabled).toLowerCase() === "true" ||
+  coupon.couponTimerEnabled === 1
+) {
 
           const timer = card.querySelector(
             "[data-coupon-countdown]"
