@@ -2081,6 +2081,23 @@ function renderCouponsAdmin() {
 
         }
 
+
+        let timerText = "";
+
+        if (coupon.timerEnabled === true) {
+
+          timerText = `
+            <small>
+              ⏳ Inicio: ${escapeHTML(coupon.startDate || "Sin fecha")}
+            </small>
+            <small>
+              🛑 Fin: ${escapeHTML(coupon.endDate || "Sin fecha")}
+            </small>
+          `;
+
+        }
+
+
         return `
 
         <div class="admin-list-item">
@@ -2115,6 +2132,7 @@ function renderCouponsAdmin() {
               Estado actual:
               ${statusText}
             </small>
+${timerText}
 
             <div
               style="
@@ -2311,172 +2329,119 @@ function renderCouponsAdmin() {
 
 }
 
-async function saveCoupon(
-  event
-) {
+
+async function saveCoupon(event) {
 
   event.preventDefault();
 
   const name =
-    document
-      .getElementById(
-        "couponName"
-      )
-      .value
-      .trim();
+    document.getElementById("couponName").value.trim();
 
   const code =
-    document
-      .getElementById(
-        "couponCode"
-      )
-      .value
-      .trim()
-      .toUpperCase();
+    document.getElementById("couponCode").value.trim().toUpperCase();
 
   const section =
-    document
-      .getElementById(
-        "couponSection"
-      )
-      .value;
+    document.getElementById("couponSection").value;
 
   const status =
-    document
-      .getElementById(
-        "couponStatus"
-      )
-      .value;
+    document.getElementById("couponStatus").value;
 
+  
   const discountInput =
-  document.getElementById(
-    "couponDiscount"
-  );
+    document.getElementById("couponDiscount");
 
-const discountNumber =
-  Number(
-    discountInput.value
-  );
+  const discountNumber =
+    Number(discountInput.value);
 
-if (
-  !Number.isFinite(discountNumber) ||
-  discountNumber < 5 ||
-  discountNumber > 30
-) {
+  if (
+    !Number.isFinite(discountNumber) ||
+    discountNumber < 5 ||
+    discountNumber > 30
+  ) {
 
-  showMessage(
-    "❌ El descuento debe estar entre 5% y 30%.",
-    "error"
-  );
+    showMessage("❌ El descuento debe estar entre 5% y 30%.", "error");
+    discountInput.focus();
+    return;
 
-  discountInput.focus();
+  }
 
-  return;
-
-}
-
-const discount =
-  `${discountNumber}%`;
+  const discount = `${discountNumber}%`;
 
   const minimumPurchase =
-    Number(
-      document
-        .getElementById(
-          "couponMin"
-        )
-        .value || 0
-    );
+    Number(document.getElementById("couponMin").value || 0);
 
   const maximumDiscount =
-    Number(
-      document
-        .getElementById(
-          "couponMax"
-        )
-        .value || 0
-    );
+    Number(document.getElementById("couponMax").value || 0);
+
+  const timerEnabled =
+    document.getElementById("couponTimerEnabled").value === "true";
+
+  const startDate =
+    document.getElementById("couponStartDate").value;
+
+  const endDate =
+    document.getElementById("couponEndDate").value;
+
+  if (timerEnabled) {
+
+    if (!startDate || !endDate) {
+
+      showMessage("❌ Selecciona la fecha de inicio y finalización.", "error");
+      return;
+
+    }
+
+    if (
+      new Date(startDate).getTime() >=
+      new Date(endDate).getTime()
+    ) {
+
+      showMessage("❌ La fecha de finalización debe ser posterior al inicio.", "error");
+      return;
+
+    }
+
+  }
 
   let link =
-    document
-      .getElementById(
-        "couponLink"
-      )
-      .value
-      .trim();
+    document.getElementById("couponLink").value.trim();
 
   const bankId =
-    document
-      .getElementById(
-        "couponBank"
-      )
-      ?.value || "";
+    document.getElementById("couponBank")?.value || "";
 
   const affiliateType =
-    document
-      .getElementById(
-        "couponAffiliateType"
-      )
-      ?.value || "principal";
+    document.getElementById("couponAffiliateType")?.value || "principal";
 
-  if (
-    affiliateType === "principal"
-  ) {
-
-    link =
-      MERCADO_LIBRE_AFILIADO_PRINCIPAL;
-
+  if (affiliateType === "principal") {
+    link = MERCADO_LIBRE_AFILIADO_PRINCIPAL;
   }
 
-  if (
-    affiliateType === "alternativo"
-  ) {
-
-    link =
-      MERCADO_LIBRE_AFILIADO_ALTERNATIVO;
-
+  if (affiliateType === "alternativo") {
+    link = MERCADO_LIBRE_AFILIADO_ALTERNATIVO;
   }
 
-  if (
-  affiliateType === "manual" &&
-  !link
-) {
+  if (affiliateType === "manual" && !link) {
 
-  showMessage(
-    "❌ Escribe el enlace personalizado.",
-    "error"
-  );
+    showMessage("❌ Escribe el enlace personalizado.", "error");
+    return;
 
-  return;
-
-}
+  }
 
   if (!code) {
 
-    showMessage(
-      "❌ Escribe el código del cupón.",
-      "error"
-    );
-
+    showMessage("❌ Escribe el código del cupón.", "error");
     return;
 
   }
 
   const id =
-    editingCouponId ||
-    crypto.randomUUID();
+    editingCouponId || crypto.randomUUID();
 
   const existing =
-    coupons.find(
-      (item) =>
-        item.id === id
-    );
+    coupons.find(item => item.id === id);
 
   await setDoc(
-    doc(
-      db,
-      "coupons",
-      id
-    ),
+    doc(db, "coupons", id),
     {
       name,
       code,
@@ -2488,30 +2453,26 @@ const discount =
       bankId,
       affiliateType,
       link,
-      copies:
-        existing?.copies || 0,
-      updatedAt:
-        new Date().toISOString()
+
+      timerEnabled,
+      startDate: timerEnabled ? startDate : "",
+      endDate: timerEnabled ? endDate : "",
+
+      copies: existing?.copies || 0,
+      updatedAt: new Date().toISOString()
     },
-    {
-      merge: true
-    }
+    { merge: true }
   );
 
-  editingCouponId =
-    null;
+  editingCouponId = null;
 
-  document
-    .getElementById(
-      "couponForm"
-    )
-    .reset();
+  document.getElementById("couponForm").reset();
+
+  document.getElementById("couponTimerEnabled").value = "false";
 
   await loadCoupons();
 
-  showMessage(
-    "✅ Cupón guardado."
-  );
+  showMessage("✅ Cupón guardado correctamente.");
 
 }
 
