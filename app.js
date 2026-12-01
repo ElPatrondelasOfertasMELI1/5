@@ -145,10 +145,11 @@ function parseMexicoDate(value) {
 // ESTADO Y TIEMPO DE CUPONES
 // ========================================
 
+
 function getCouponTiming(coupon) {
 
   const timerEnabled =
-  coupon.timerEnabled === true;
+    coupon.timerEnabled === true;
 
   if (!timerEnabled) {
     return {
@@ -191,9 +192,20 @@ function getCouponTiming(coupon) {
   }
 
   if (Number.isFinite(end)) {
+
+    const remaining = end - now;
+
+    if (remaining <= 86400000) {
+      return {
+        mode: "warning",
+        remaining: remaining,
+        target: end
+      };
+    }
+
     return {
       mode: "active",
-      remaining: end - now,
+      remaining: remaining,
       target: end
     };
   }
@@ -205,6 +217,9 @@ function getCouponTiming(coupon) {
   };
 
 }
+
+
+  
 
 function formatCouponCountdown(target) {
 
