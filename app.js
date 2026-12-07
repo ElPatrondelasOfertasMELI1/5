@@ -1629,21 +1629,38 @@ function renderCouponCard(coupon) {
 
   const timing = getCouponTiming(coupon);
 
+  
   // =====================================
-  // CUPÓN MÁS COPIADO — TOP 🔥
+  // CUPÓN MÁS COPIADO POR CATEGORÍA — TOP 🔥
   // =====================================
 
-  const maxCopies = coupons.reduce(
-    (max, item) => Math.max(
-      max,
-      Number(item.copies || 0)
-    ),
-    0
+  const couponSection =
+    String(coupon.section || "").toLowerCase();
+
+  const sectionCoupons = coupons.filter(
+    item =>
+      String(item.section || "").toLowerCase() ===
+      couponSection
+  );
+
+  const topCoupon = sectionCoupons.reduce(
+    (best, item) => {
+
+      if (!best) return item;
+
+      return Number(item.copies || 0) >
+        Number(best.copies || 0)
+          ? item
+          : best;
+
+    },
+    null
   );
 
   const isTopCoupon =
-    maxCopies > 0 &&
-    Number(coupon.copies || 0) === maxCopies;
+    Number(topCoupon?.copies || 0) > 0 &&
+    topCoupon?.id === coupon.id;
+
 
   const rawStatus = String(
     coupon.status || "active"
