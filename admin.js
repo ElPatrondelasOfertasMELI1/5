@@ -787,6 +787,8 @@ async function saveBanner(event) {
     const couponCode =
       document.getElementById("bannerCouponCode").value.trim().toUpperCase();
 
+const couponLink = document.getElementById("bannerCouponLink").value.trim();
+
     const copyCoupon =
       document.getElementById("bannerCopyCoupon").value === "true";
 
@@ -892,7 +894,7 @@ async function saveBanner(event) {
         title,
         image,
         type,
-        link: type === "promotion" ? link : "",
+        link: type === "promotion" ? link : couponLink,
         couponCode: type === "coupon" ? couponCode : "",
         copyCoupon: type === "coupon" ? copyCoupon : false,
         active,
@@ -937,6 +939,9 @@ function editBanner(id) {
     banner.type || "promotion";
 
   document.getElementById("bannerLink").value = banner.link || "";
+
+document.getElementById("bannerCouponLink").value =
+  banner.type === "coupon" ? (banner.link || "") : "";
 
   document.getElementById("bannerCouponCode").value =
     banner.couponCode || "";
