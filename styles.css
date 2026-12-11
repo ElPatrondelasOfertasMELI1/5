@@ -1514,83 +1514,6 @@ footer {
   }
 }
 
-/* ========================================
-   TEMPORIZADOR DE BANNERS
-======================================== */
-
-.banner-countdown {
-  width: 100%;
-  padding: 12px 10px;
-  text-align: center;
-  color: #ffffff;
-  background: linear-gradient(
-    135deg,
-    #e53935,
-    #ff6d00
-  );
-  border-radius: 0 0 16px 16px;
-  box-sizing: border-box;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-}
-
-.banner-countdown-label {
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  margin-bottom: 8px;
-}
-
-.banner-countdown-time {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.banner-countdown-time span {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-width: 38px;
-  padding: 8px 5px;
-  background: rgba(0, 0, 0, 0.22);
-  border-radius: 9px;
-  font-size: 21px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-
-.banner-countdown-expired {
-  font-size: 16px;
-  font-weight: 900;
-  padding: 5px;
-}
-
-@media (max-width: 600px) {
-
-  .banner-countdown {
-    padding: 10px 6px;
-  }
-
-  .banner-countdown-label {
-    font-size: 12px;
-  }
-
-  .banner-countdown-time {
-    gap: 5px;
-    font-size: 11px;
-  }
-
-  .banner-countdown-time span {
-    min-width: 32px;
-    padding: 7px 4px;
-    font-size: 18px;
-  }
-
-}
-
 
 /* =====================================================
    CUPONES - DISEÑO DESTACADO CON LOGO ARRIBA DEL CÓDIGO
@@ -1847,4 +1770,83 @@ footer {
   }
 }
 
+/* ========================================
+   CONTENEDOR Y TEXTO DEL CRONÓMETRO
+======================================== */
+
+.banner-countdown {
+  position: relative;
+  z-index: 5;
+  margin-top: 10px;
+  padding: 10px;
+  background: rgba(0, 0, 0, .88);
+  border-radius: 12px;
+  color: #fff;
+}
+
+.banner-countdown-label {
+  margin-bottom: 8px;
+  color: #ffe600;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.banner-countdown-expired {
+  color: #ff3333;
+  font-size: 14px;
+  font-weight: 900;
+  text-align: center;
+}
+
+/* ========================================
+   CRONÓMETRO MODERNO DE BANNERS
+======================================== */
+
+.banner-countdown-time {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.banner-countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #171717;
+  border: 1px solid rgba(255, 214, 0, 0.25);
+  border-radius: 10px;
+  padding: 9px 3px;
+  min-width: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+
+.banner-countdown-unit span {
+  color: #ffd600;
+  font-size: clamp(20px, 5vw, 27px);
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.banner-countdown-unit small {
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  margin-top: 5px;
+}
+
+@media (max-width: 380px) {
+  .banner-countdown-time {
+    gap: 5px;
+  }
+
+  .banner-countdown-unit {
+    padding: 8px 2px;
+  }
+}
 
