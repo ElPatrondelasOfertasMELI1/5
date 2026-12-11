@@ -1104,31 +1104,94 @@
 
     <div id="bannerImagePreview"></div>
 
-    <label for="bannerLink">
-      🔗 Enlace de destino
-    </label>
+ 
+<!-- TIPO DE BANNER -->
 
-    <input
-      type="url"
-      id="bannerLink"
-      placeholder="https://..."
-      required
-    >
+<label for="bannerType">
+  📢 Tipo de banner
+</label>
+
+<select id="bannerType">
+  <option value="promotion">🔗 Promoción</option>
+  <option value="coupon">🎟️ Cupón</option>
+</select>
+
+<!-- DATOS DE PROMOCIÓN -->
+
+<div id="bannerPromotionFields">
+
+  <label for="bannerLink">
+    🔗 Enlace de destino
+  </label>
+
+  <input
+    type="url"
+    id="bannerLink"
+    placeholder="https://..."
+  >
+
+</div>
+
+<!-- DATOS DE CUPÓN -->
+
+<div id="bannerCouponFields" style="display:none;">
+
+  <label for="bannerCouponCode">
+    🎟️ Código del cupón
+  </label>
+
+  <input
+    type="text"
+    id="bannerCouponCode"
+    placeholder="Ejemplo: DOBLEVIP"
+    autocomplete="off"
+  >
+
+  <label for="bannerCopyCoupon">
+    📋 Copiar cupón al tocar el banner
+  </label>
+
+  <select id="bannerCopyCoupon">
+    <option value="true">🟢 Activado</option>
+    <option value="false">🔴 Desactivado</option>
+  </select>
+
+</div>
+
+<!-- TEMPORIZADOR -->
 
 <label for="bannerTimerEnabled">
-  ⏳ Temporizador de promoción
+  ⏳ Temporizador del banner
 </label>
+
 <select id="bannerTimerEnabled">
   <option value="false">🔴 Desactivado</option>
   <option value="true">🟢 Activado</option>
 </select>
-<label for="bannerEndDate">
-  📅 Fecha y hora de finalización
+
+<label for="bannerStartDate">
+  📅 Fecha y hora de inicio
 </label>
+
+<input
+  type="datetime-local"
+  id="bannerStartDate"
+>
+
+<label for="bannerEndDate">
+  ⏰ Fecha y hora de agotamiento
+</label>
+
 <input
   type="datetime-local"
   id="bannerEndDate"
 >
+
+<small>
+  El banner podrá programarse para comenzar y finalizar
+  automáticamente.
+</small>
+
 
     <label for="bannerActive">
       🚦 Estado
