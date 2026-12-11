@@ -2799,6 +2799,7 @@ let bannerAutoSlideInterval = null;
 // COPIAR CÓDIGO DE BANNER
 // ========================================
 
+
 async function copyBannerCoupon(code) {
 
   const couponCode = String(
@@ -2843,8 +2844,8 @@ async function copyBannerCoupon(code) {
 
   if (!copied) {
 
-    alert(
-      "No se pudo copiar el cupón. Intenta nuevamente."
+    console.warn(
+      "No se pudo copiar el cupón del banner."
     );
 
     return;
@@ -2852,10 +2853,6 @@ async function copyBannerCoupon(code) {
   }
 
   registerDailyCopy(0);
-
-  alert(
-    "¡Cupón copiado! " + couponCode
-  );
 
 }
 
@@ -3182,23 +3179,21 @@ async function loadBannerAds() {
     // CLIC EN BANNERS
     // ========================================
 
-    container
-      .querySelectorAll("[data-banner-id]")
-      .forEach(link => {
+    
+container
+  .querySelectorAll("[data-banner-id]")
+  .forEach(link => {
 
-        link.addEventListener("click", event => {
+    link.addEventListener("click", event => {
 
-          const bannerId =
-            link.dataset.bannerId;
+      const bannerId =
+        link.dataset.bannerId;
 
-          const type =
-            link.dataset.bannerType;
+      const type =
+        link.dataset.bannerType;
 
-          // ==================================
-          // BANNER DE CUPÓN
-          // ==================================
-
-          if (type === "coupon") {
+      // BANNER DE CUPÓN
+if (type === "coupon") {
 
   if (
     link.dataset.copyCoupon === "true"
@@ -3212,31 +3207,24 @@ async function loadBannerAds() {
 
 }
 
-          // ==================================
-          // REGISTRAR CLIC
-          // ==================================
+      // REGISTRAR CLIC
+      updateDoc(
+        doc(db, "banners", bannerId),
+        {
+          clicks: increment(1)
+        }
+      ).catch(error => {
 
-          updateDoc(
-            doc(
-              db,
-              "banners",
-              bannerId
-            ),
-            {
-              clicks: increment(1)
-            }
-          ).catch(error => {
-
-            console.error(
-              "Error registrando clic del banner:",
-              error
-            );
-
-          });
-
-        });
+        console.error(
+          "Error registrando clic del banner:",
+          error
+        );
 
       });
+
+    });
+
+  });
 
     // ========================================
     // CARRUSEL AUTOMÁTICO
