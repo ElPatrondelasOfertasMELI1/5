@@ -533,7 +533,9 @@ function resetBannerForm() {
 
   if (copySelect) copySelect.value = "true";
 
-  setupBannerTypeFields();
+  if (typeSelect) {
+    typeSelect.dispatchEvent(new Event("change"));
+  }
 
 }
 
@@ -4169,11 +4171,13 @@ async function initializeAdmin() {
 
     setupForms();
 
-    setupImagePreviews();
+        setupImagePreviews();
 
     setupBankLogoPreview();
 
-setupBannerImagePreview();
+    setupBannerImagePreview();
+
+    setupBannerTypeFields();
 
     await Promise.all([
   loadCategories(),
