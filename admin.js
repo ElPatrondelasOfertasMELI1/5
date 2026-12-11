@@ -465,9 +465,77 @@ function setupImagePreviews() {
 
 }
 
+
 /* =====================================
    BANNERS PUBLICITARIOS
 ===================================== */
+
+function setupBannerTypeFields() {
+
+  const typeSelect = document.getElementById("bannerType");
+  const promotionFields = document.getElementById("bannerPromotionFields");
+  const couponFields = document.getElementById("bannerCouponFields");
+  const linkInput = document.getElementById("bannerLink");
+  const codeInput = document.getElementById("bannerCouponCode");
+
+  if (!typeSelect) return;
+
+  function updateFields() {
+
+    const isCoupon = typeSelect.value === "coupon";
+
+    if (promotionFields) {
+      promotionFields.style.display = isCoupon ? "none" : "";
+    }
+
+    if (couponFields) {
+      couponFields.style.display = isCoupon ? "" : "none";
+    }
+
+    if (linkInput) {
+      linkInput.required = !isCoupon;
+    }
+
+    if (codeInput) {
+      codeInput.required = isCoupon;
+    }
+
+  }
+
+  typeSelect.addEventListener("change", updateFields);
+
+  updateFields();
+
+}
+
+function resetBannerForm() {
+
+  const form = document.getElementById("bannerForm");
+
+  if (form) form.reset();
+
+  editingBannerId = null;
+  bannerImageBase64 = "";
+
+  const preview = document.getElementById("bannerImagePreview");
+
+  if (preview) preview.innerHTML = "";
+
+  const button = document.getElementById("saveBannerButton");
+
+  if (button) button.textContent = "💾 GUARDAR BANNER";
+
+  const typeSelect = document.getElementById("bannerType");
+
+  if (typeSelect) typeSelect.value = "promotion";
+
+  const copySelect = document.getElementById("bannerCopyCoupon");
+
+  if (copySelect) copySelect.value = "true";
+
+  setupBannerTypeFields();
+
+}
 
 function setupBannerImagePreview() {
 
@@ -537,41 +605,70 @@ function renderBanners() {
 
   container.innerHTML = banners.map(banner => {
 
+    const now = Date.now();
+
+    const timerEnabled = banner.timerEnabled === true;
+
+    const startTime = banner.startDate
+      ? new Date(banner.startDate).getTime()
+      : NaN;
+
+    const endTime = banner.endDate
+      ? new Date(banner.endDate).getTime()
+      : NaN;
+
+    const scheduled =
+      timerEnabled &&
+      Number.isFinite(startTime) &&
+      startTime > now;
+
     const expired =
-      banner.timerEnabled === true &&
-      banner.endDate &&
-      Number.isFinite(new Date(banner.endDate).getTime()) &&
-      new Date(banner.endDate).getTime() <= Date.now();
+      timerEnabled &&
+      Number.isFinite(endTime) &&
+      endTime <= now;
 
     let statusText = "🟢 ACTIVO";
 
     if (banner.active !== true) {
-
       statusText = "⚪ DESACTIVADO";
-
     } else if (expired) {
-
-      statusText = "🔴 PROMOCIÓN VENCIDA";
-
+      statusText = "🔴 VENCIDO";
+    } else if (scheduled) {
+      statusText = "🟠 PROGRAMADO";
     }
 
-    let expirationText = "";
+    const type = banner.type || "promotion";
 
-    if (
-      banner.timerEnabled === true &&
-      banner.endDate
-    ) {
+    const typeText = type === "coupon"
+      ? "🎟️ Banner de cupón"
+      : "🔗 Banner de promoción";
 
-      expirationText = `
+    let timerText = "";
+
+    if (timerEnabled) {
+
+      timerText = `
         <small>
-          ⏳ Finalización:
-          ${escapeHTML(
-            new Date(banner.endDate).toLocaleString("es-MX")
+          📅 Inicio: ${escapeHTML(
+            banner.startDate
+              ? new Date(banner.startDate).toLocaleString("es-MX")
+              : "Sin fecha"
+          )}
+        </small>
+        <small>
+          ⏳ Fin: ${escapeHTML(
+            banner.endDate
+              ? new Date(banner.endDate).toLocaleString("es-MX")
+              : "Sin fecha"
           )}
         </small>
       `;
 
     }
+
+    const destinationText = type === "coupon"
+      ? `Código: ${escapeHTML(banner.couponCode || "Sin código")}`
+      : `Enlace: ${escapeHTML(banner.link || "Sin enlace")}`;
 
     return `
 
@@ -601,11 +698,13 @@ function renderBanners() {
               ${escapeHTML(banner.title || "Banner")}
             </strong>
 
-            <small>
-              ${statusText}
-            </small>
+            <small>${typeText}</small>
 
-            ${expirationText}
+            <small>${statusText}</small>
+
+            <small>${destinationText}</small>
+
+            ${timerText}
 
             <small>
               👆 ${numberValue(banner.clicks)} clics
@@ -644,9 +743,7 @@ function renderBanners() {
   container.querySelectorAll("[data-edit-banner]").forEach(button => {
 
     button.addEventListener("click", () => {
-
       editBanner(button.dataset.editBanner);
-
     });
 
   });
@@ -654,9 +751,7 @@ function renderBanners() {
   container.querySelectorAll("[data-delete-banner]").forEach(button => {
 
     button.addEventListener("click", () => {
-
       deleteBanner(button.dataset.deleteBanner);
-
     });
 
   });
@@ -671,54 +766,97 @@ async function saveBanner(event) {
 
     const title = document.getElementById("bannerTitle").value.trim();
 
-    const link = document.getElementById("bannerLink").value.trim();
+    const type = document.getElementById("bannerType").value;
 
     const active = document.getElementById("bannerActive").value === "true";
 
-const timerEnabled =
-  document.getElementById("bannerTimerEnabled").value === "true";
+    const timerEnabled =
+      document.getElementById("bannerTimerEnabled").value === "true";
 
-const endDate =
-  document.getElementById("bannerEndDate").value;
+    const startDate =
+      document.getElementById("bannerStartDate").value;
 
-if (timerEnabled && !endDate) {
+    const endDate =
+      document.getElementById("bannerEndDate").value;
 
-  showMessage("❌ Selecciona la fecha y hora de finalización.", "error");
+    const link =
+      document.getElementById("bannerLink").value.trim();
 
-  return;
+    const couponCode =
+      document.getElementById("bannerCouponCode").value.trim().toUpperCase();
 
-}
+    const copyCoupon =
+      document.getElementById("bannerCopyCoupon").value === "true";
 
-    if (!title || !link) {
+    if (!title) {
 
-      showMessage("❌ Completa el nombre y el enlace.", "error");
-
+      showMessage("❌ Escribe el nombre del banner.", "error");
       return;
 
     }
 
-    let validLink;
+    if (type !== "promotion" && type !== "coupon") {
 
-    try {
-
-      validLink = new URL(link);
-
-    } catch {
-
-      showMessage("❌ El enlace no es válido.", "error");
-
+      showMessage("❌ Selecciona un tipo de banner válido.", "error");
       return;
 
     }
 
-    if (
-      validLink.protocol !== "https:" &&
-      validLink.protocol !== "http:"
-    ) {
+    if (type === "promotion") {
 
-      showMessage("❌ El enlace debe comenzar con http:// o https://.", "error");
+      if (!link) {
 
+        showMessage("❌ Escribe el enlace de destino.", "error");
+        return;
+
+      }
+
+      let validLink;
+
+      try {
+        validLink = new URL(link);
+      } catch {
+        showMessage("❌ El enlace no es válido.", "error");
+        return;
+      }
+
+      if (
+        validLink.protocol !== "https:" &&
+        validLink.protocol !== "http:"
+      ) {
+
+        showMessage("❌ El enlace debe comenzar con http:// o https://.", "error");
+        return;
+
+      }
+
+    }
+
+    if (type === "coupon" && !couponCode) {
+
+      showMessage("❌ Escribe el código del cupón.", "error");
       return;
+
+    }
+
+    if (timerEnabled) {
+
+      if (!startDate || !endDate) {
+
+        showMessage("❌ Selecciona la fecha de inicio y finalización.", "error");
+        return;
+
+      }
+
+      if (
+        new Date(startDate).getTime() >=
+        new Date(endDate).getTime()
+      ) {
+
+        showMessage("❌ La fecha de finalización debe ser posterior al inicio.", "error");
+        return;
+
+      }
 
     }
 
@@ -729,7 +867,6 @@ if (timerEnabled && !endDate) {
     if (!image) {
 
       showMessage("❌ Selecciona una imagen para el banner.", "error");
-
       return;
 
     }
@@ -747,14 +884,18 @@ if (timerEnabled && !endDate) {
 
     const id = editingBannerId || crypto.randomUUID();
 
-        await setDoc(
+    await setDoc(
       doc(db, "banners", id),
       {
         title,
         image,
-        link,
+        type,
+        link: type === "promotion" ? link : "",
+        couponCode: type === "coupon" ? couponCode : "",
+        copyCoupon: type === "coupon" ? copyCoupon : false,
         active,
         timerEnabled,
+        startDate: timerEnabled ? startDate : "",
         endDate: timerEnabled ? endDate : "",
         clicks: existing?.clicks || 0,
         updatedAt: new Date().toISOString()
@@ -762,14 +903,7 @@ if (timerEnabled && !endDate) {
       { merge: true }
     );
 
-    editingBannerId = null;
-    bannerImageBase64 = "";
-
-    document.getElementById("bannerForm").reset();
-
-    document.getElementById("bannerImagePreview").innerHTML = "";
-
-    document.getElementById("saveBannerButton").textContent = "💾 GUARDAR BANNER";
+    resetBannerForm();
 
     await loadBanners();
 
@@ -797,13 +931,25 @@ function editBanner(id) {
 
   document.getElementById("bannerTitle").value = banner.title || "";
 
+  document.getElementById("bannerType").value =
+    banner.type || "promotion";
+
   document.getElementById("bannerLink").value = banner.link || "";
+
+  document.getElementById("bannerCouponCode").value =
+    banner.couponCode || "";
+
+  document.getElementById("bannerCopyCoupon").value =
+    banner.copyCoupon === false ? "false" : "true";
 
   document.getElementById("bannerActive").value =
     banner.active === false ? "false" : "true";
 
   document.getElementById("bannerTimerEnabled").value =
     banner.timerEnabled === true ? "true" : "false";
+
+  document.getElementById("bannerStartDate").value =
+    banner.startDate || "";
 
   document.getElementById("bannerEndDate").value =
     banner.endDate || "";
@@ -824,7 +970,14 @@ function editBanner(id) {
 
   }
 
-  document.getElementById("saveBannerButton").textContent = "💾 ACTUALIZAR BANNER";
+  const typeSelect = document.getElementById("bannerType");
+
+  if (typeSelect) {
+    typeSelect.dispatchEvent(new Event("change"));
+  }
+
+  document.getElementById("saveBannerButton").textContent =
+    "💾 ACTUALIZAR BANNER";
 
   document.getElementById("bannerForm").scrollIntoView({
     behavior: "smooth",
@@ -842,17 +995,7 @@ async function deleteBanner(id) {
     await deleteDoc(doc(db, "banners", id));
 
     if (editingBannerId === id) {
-
-      editingBannerId = null;
-      bannerImageBase64 = "";
-
-      document.getElementById("bannerForm").reset();
-
-      document.getElementById("bannerImagePreview").innerHTML = "";
-
-      document.getElementById("saveBannerButton").textContent =
-        "💾 GUARDAR BANNER";
-
+      resetBannerForm();
     }
 
     await loadBanners();
@@ -872,6 +1015,7 @@ async function deleteBanner(id) {
 /* =====================================
    FIN BANNERS PUBLICITARIOS
 ===================================== */
+
 
 /* =====================================
    TABS
