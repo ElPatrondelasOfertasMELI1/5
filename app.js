@@ -2983,16 +2983,29 @@ async function loadBannerAds() {
                     ⏳ CARGANDO TEMPORIZADOR
                   </div>
 
-                  <div class="banner-countdown-time">
+                
+<div class="banner-countdown-time">
+  <div class="banner-countdown-unit">
+    <span data-days>00</span>
+    <small>DÍAS</small>
+  </div>
 
-                    <span data-days>00</span>d
-                    <span data-hours>00</span>h
-                    <span data-minutes>00</span>m
-                    <span data-seconds>00</span>s
+  <div class="banner-countdown-unit">
+    <span data-hours>00</span>
+    <small>HORAS</small>
+  </div>
 
-                  </div>
+  <div class="banner-countdown-unit">
+    <span data-minutes>00</span>
+    <small>MIN</small>
+  </div>
 
-                </div>
+  <div class="banner-countdown-unit">
+    <span data-seconds>00</span>
+    <small>SEG</small>
+  </div>
+</div>
+
               `
               : ""
           }
