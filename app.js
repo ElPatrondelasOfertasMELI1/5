@@ -2939,9 +2939,13 @@ async function loadBannerAds() {
         );
 
       const destination =
-        !isCoupon && banner.link
-          ? safeUrl(banner.link)
-          : "#";
+  banner.link
+    ? safeUrl(banner.link)
+    : (
+        isCoupon
+          ? safeUrl(generalSettings.generalMercadoLibre)
+          : "#"
+      );
 
       return `
 
@@ -3196,19 +3200,17 @@ async function loadBannerAds() {
 
           if (type === "coupon") {
 
-            event.preventDefault();
+  if (
+    link.dataset.copyCoupon === "true"
+  ) {
 
-            if (
-              link.dataset.copyCoupon === "true"
-            ) {
+    copyBannerCoupon(
+      link.dataset.couponCode
+    );
 
-              copyBannerCoupon(
-                link.dataset.couponCode
-              );
+  }
 
-            }
-
-          }
+}
 
           // ==================================
           // REGISTRAR CLIC
