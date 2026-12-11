@@ -2786,171 +2786,386 @@ await loadCoupons();
 
 initializeApp();
 
+
+
 /* =====================================================
    CARRUSEL PUBLICITARIO - EL PATRÓN DE LAS OFERTAS
 ===================================================== */
 
+let bannerCountdownInterval = null;
+let bannerAutoSlideInterval = null;
+
+// ========================================
+// COPIAR CÓDIGO DE BANNER
+// ========================================
+
+async function copyBannerCoupon(code) {
+
+  const couponCode = String(
+    code || ""
+  ).trim().toUpperCase();
+
+  if (!couponCode) return;
+
+  let copied = false;
+
+  try {
+
+    if (
+      navigator.clipboard &&
+      typeof navigator.clipboard.writeText === "function"
+    ) {
+
+      await navigator.clipboard.writeText(
+        couponCode
+      );
+
+      copied = true;
+
+    }
+
+  } catch (error) {
+
+    console.warn(
+      "No se pudo copiar el cupón del banner:",
+      error
+    );
+
+  }
+
+  if (!copied) {
+
+    copied = copyWithExecCommand(
+      couponCode
+    );
+
+  }
+
+  if (!copied) {
+
+    alert(
+      "No se pudo copiar el cupón. Intenta nuevamente."
+    );
+
+    return;
+
+  }
+
+  registerDailyCopy(0);
+
+  alert(
+    "¡Cupón copiado! " + couponCode
+  );
+
+}
+
+// ========================================
+// CARGAR BANNERS
+// ========================================
+
 async function loadBannerAds() {
-  const container = document.getElementById("bannerAdsCarousel");
+
+  const container = document.getElementById(
+    "bannerAdsCarousel"
+  );
 
   if (!container) return;
 
-  try {
-    const snapshot = await getDocs(collection(db, "banners"));
+  if (bannerCountdownInterval) {
+    clearInterval(bannerCountdownInterval);
+    bannerCountdownInterval = null;
+  }
 
-        const banners = snapshot.docs
+  if (bannerAutoSlideInterval) {
+    clearInterval(bannerAutoSlideInterval);
+    bannerAutoSlideInterval = null;
+  }
+
+  try {
+
+    const snapshot = await getDocs(
+      collection(db, "banners")
+    );
+
+    // ========================================
+    // MOSTRAR TODOS LOS BANNERS ACTIVOS
+    // No ocultar los vencidos
+    // ========================================
+
+    const banners = snapshot.docs
       .map(document => ({
         id: document.id,
         ...document.data()
       }))
       .filter(banner => {
 
-        if (
-          banner.active !== true ||
-          !banner.image
-        ) {
-          return false;
-        }
-
-        // Ocultar banners con promoción vencida
-        if (
-          banner.timerEnabled === true &&
-          banner.endDate
-        ) {
-
-          const endTime =
-            new Date(banner.endDate).getTime();
-
-          if (
-            Number.isFinite(endTime) &&
-            endTime <= Date.now()
-          ) {
-            return false;
-          }
-
-        }
-
-        return true;
+        return (
+          banner.active === true &&
+          !!banner.image
+        );
 
       });
-      
+
     if (!banners.length) {
+
       container.innerHTML = "";
       return;
+
     }
 
-    container.innerHTML = banners.map(banner => `
-  <div class="banner-ad-slide">
+    // ========================================
+    // MOSTRAR BANNERS
+    // ========================================
 
-    <a
-      href="${banner.link || "#"}"
-      target="_blank"
-      rel="noopener noreferrer"
-      data-banner-id="${banner.id}"
-    >
+    container.innerHTML = banners.map(banner => {
 
-      <img
-        src="${banner.image}"
-        alt="${banner.title || "Promoción"}"
-        loading="lazy"
-      >
+      const type =
+        banner.type || "promotion";
 
-    </a>
+      const isCoupon =
+        type === "coupon";
 
-    ${
-      banner.timerEnabled && banner.endDate
-        ? `
-          <div
-            class="banner-countdown"
-            data-countdown="${banner.id}"
-            data-end-date="${banner.endDate}"
+      const startTime =
+        parseMexicoDate(banner.startDate);
+
+      const endTime =
+        parseMexicoDate(banner.endDate);
+
+      const showTimer =
+        banner.timerEnabled === true &&
+        (
+          Number.isFinite(startTime) ||
+          Number.isFinite(endTime)
+        );
+
+      const destination =
+        !isCoupon && banner.link
+          ? safeUrl(banner.link)
+          : "#";
+
+      return `
+
+        <div
+          class="banner-ad-slide"
+          data-banner-slide="${escapeHTML(banner.id)}"
+        >
+
+          <a
+            href="${escapeHTML(destination)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-banner-id="${escapeHTML(banner.id)}"
+            data-banner-type="${escapeHTML(type)}"
+            data-copy-coupon="${banner.copyCoupon === true ? "true" : "false"}"
+            data-coupon-code="${escapeHTML(banner.couponCode || "")}"
           >
-            <div class="banner-countdown-label">
-              🔥 ¡LA OFERTA TERMINA EN!
-            </div>
 
-            <div class="banner-countdown-time">
-              <span data-days>00</span>d
-              <span data-hours>00</span>h
-              <span data-minutes>00</span>m
-              <span data-seconds>00</span>s
-            </div>
-          </div>
-        `
-        : ""
-    }
+            <img
+              src="${escapeHTML(banner.image)}"
+              alt="${escapeHTML(banner.title || "Promoción")}"
+              loading="lazy"
+            >
 
-  </div>
-`).join("");
+          </a>
+
+          ${
+            showTimer
+              ? `
+                <div
+                  class="banner-countdown"
+                  data-countdown="${escapeHTML(banner.id)}"
+                  data-start-date="${escapeHTML(banner.startDate || "")}"
+                  data-end-date="${escapeHTML(banner.endDate || "")}"
+                >
+
+                  <div class="banner-countdown-label">
+                    ⏳ CARGANDO TEMPORIZADOR
+                  </div>
+
+                  <div class="banner-countdown-time">
+
+                    <span data-days>00</span>d
+                    <span data-hours>00</span>h
+                    <span data-minutes>00</span>m
+                    <span data-seconds>00</span>s
+
+                  </div>
+
+                </div>
+              `
+              : ""
+          }
+
+        </div>
+
+      `;
+
+    }).join("");
+
     // ========================================
     // TEMPORIZADORES DE BANNERS
+    // HORARIO DE MÉXICO
     // ========================================
 
     function updateBannerCountdowns() {
 
-      container.querySelectorAll("[data-countdown]").forEach(timer => {
+      container
+        .querySelectorAll("[data-countdown]")
+        .forEach(timer => {
 
-        const end = new Date(
-          timer.dataset.endDate
-        ).getTime();
+          const start =
+            parseMexicoDate(
+              timer.dataset.startDate
+            );
 
-        const remaining = end - Date.now();
+          const end =
+            parseMexicoDate(
+              timer.dataset.endDate
+            );
 
-        if (!Number.isFinite(end)) {
-          timer.innerHTML = "Fecha no válida";
-          return;
-        }
+          const currentTime = Date.now();
 
-        if (remaining <= 0) {
+          let target = null;
+          let label = "";
 
-          timer.innerHTML = `
-            <div class="banner-countdown-expired">
-              🔴 ¡PROMOCIÓN FINALIZADA!
-            </div>
-          `;
+          // ==================================
+          // PROGRAMADO
+          // ==================================
 
-          return;
-        }
+          if (
+            Number.isFinite(start) &&
+            currentTime < start
+          ) {
 
-        const days = Math.floor(
-          remaining / 86400000
-        );
+            target = start;
 
-        const hours = Math.floor(
-          (remaining % 86400000) / 3600000
-        );
+            label =
+              "⏳ ¡LA PROMOCIÓN INICIA EN!";
 
-        const minutes = Math.floor(
-          (remaining % 3600000) / 60000
-        );
+          }
 
-        const seconds = Math.floor(
-          (remaining % 60000) / 1000
-        );
+          // ==================================
+          // AGOTADO
+          // Mantener banner visible
+          // ==================================
 
-        timer.querySelector("[data-days]").textContent =
-          String(days).padStart(2, "0");
+          else if (
+            Number.isFinite(end) &&
+            currentTime >= end
+          ) {
 
-        timer.querySelector("[data-hours]").textContent =
-          String(hours).padStart(2, "0");
+            timer.innerHTML = `
+              <div class="banner-countdown-expired">
+                🔴 AGOTADO
+              </div>
+            `;
 
-        timer.querySelector("[data-minutes]").textContent =
-          String(minutes).padStart(2, "0");
+            return;
 
-        timer.querySelector("[data-seconds]").textContent =
-          String(seconds).padStart(2, "0");
+          }
 
-      });
+          // ==================================
+          // ACTIVO
+          // ==================================
+
+          else if (
+            Number.isFinite(end)
+          ) {
+
+            target = end;
+
+            label =
+              "🔥 ¡LA OFERTA TERMINA EN!";
+
+          }
+
+          // ==================================
+          // ACTIVO SIN FECHA FINAL
+          // ==================================
+
+          else if (
+            Number.isFinite(start)
+          ) {
+
+            timer.innerHTML = `
+              <div class="banner-countdown-label">
+                🟢 PROMOCIÓN ACTIVA
+              </div>
+            `;
+
+            return;
+
+          }
+
+          if (!Number.isFinite(target)) {
+
+            timer.innerHTML = `
+              <div class="banner-countdown-expired">
+                Fecha no válida
+              </div>
+            `;
+
+            return;
+
+          }
+
+          const remaining = Math.max(
+            0,
+            target - currentTime
+          );
+
+          const days = Math.floor(
+            remaining / 86400000
+          );
+
+          const hours = Math.floor(
+            (remaining % 86400000) / 3600000
+          );
+
+          const minutes = Math.floor(
+            (remaining % 3600000) / 60000
+          );
+
+          const seconds = Math.floor(
+            (remaining % 60000) / 1000
+          );
+
+          const labelElement =
+            timer.querySelector(
+              ".banner-countdown-label"
+            );
+
+          if (labelElement) {
+
+            labelElement.textContent = label;
+
+          }
+
+          timer.querySelector("[data-days]").textContent =
+            String(days).padStart(2, "0");
+
+          timer.querySelector("[data-hours]").textContent =
+            String(hours).padStart(2, "0");
+
+          timer.querySelector("[data-minutes]").textContent =
+            String(minutes).padStart(2, "0");
+
+          timer.querySelector("[data-seconds]").textContent =
+            String(seconds).padStart(2, "0");
+
+        });
 
     }
 
     updateBannerCountdowns();
 
-    const countdownInterval = setInterval(() => {
+    bannerCountdownInterval = setInterval(() => {
 
       if (!container.isConnected) {
 
-        clearInterval(countdownInterval);
+        clearInterval(bannerCountdownInterval);
+        bannerCountdownInterval = null;
+
         return;
 
       }
@@ -2958,36 +3173,106 @@ async function loadBannerAds() {
       updateBannerCountdowns();
 
     }, 1000);
-    container.querySelectorAll("[data-banner-id]").forEach(link => {
-      link.addEventListener("click", async () => {
-        const bannerId = link.dataset.bannerId;
 
-        try {
-          await updateDoc(
-            doc(db, "banners", bannerId),
-            { clicks: increment(1) }
-          );
-        } catch (error) {
-          console.error("Error registrando clic del banner:", error);
-        }
+    // ========================================
+    // CLIC EN BANNERS
+    // ========================================
+
+    container
+      .querySelectorAll("[data-banner-id]")
+      .forEach(link => {
+
+        link.addEventListener("click", event => {
+
+          const bannerId =
+            link.dataset.bannerId;
+
+          const type =
+            link.dataset.bannerType;
+
+          // ==================================
+          // BANNER DE CUPÓN
+          // ==================================
+
+          if (type === "coupon") {
+
+            event.preventDefault();
+
+            if (
+              link.dataset.copyCoupon === "true"
+            ) {
+
+              copyBannerCoupon(
+                link.dataset.couponCode
+              );
+
+            }
+
+          }
+
+          // ==================================
+          // REGISTRAR CLIC
+          // ==================================
+
+          updateDoc(
+            doc(
+              db,
+              "banners",
+              bannerId
+            ),
+            {
+              clicks: increment(1)
+            }
+          ).catch(error => {
+
+            console.error(
+              "Error registrando clic del banner:",
+              error
+            );
+
+          });
+
+        });
+
       });
-    });
 
-    if (banners.length > 1) {
+    // ========================================
+    // CARRUSEL AUTOMÁTICO
+    // ========================================
+
+    if (
+      container.querySelectorAll(
+        ".banner-ad-slide"
+      ).length > 1
+    ) {
+
       let currentSlide = 0;
 
-      const autoSlide = setInterval(() => {
+      bannerAutoSlideInterval = setInterval(() => {
+
         if (!container.isConnected) {
-          clearInterval(autoSlide);
+
+          clearInterval(bannerAutoSlideInterval);
+          bannerAutoSlideInterval = null;
+
           return;
+
         }
 
-        const slides = container.querySelectorAll(".banner-ad-slide");
+        const slides = Array.from(
+          container.querySelectorAll(
+            ".banner-ad-slide"
+          )
+        );
 
         if (!slides.length) return;
 
-        
-        currentSlide = (currentSlide + 1) % slides.length;
+        if (currentSlide >= slides.length) {
+          currentSlide = 0;
+        }
+
+        currentSlide =
+          (currentSlide + 1) % slides.length;
 
         const slide = slides[currentSlide];
 
@@ -3003,18 +3288,26 @@ async function loadBannerAds() {
           (container.clientWidth - slide.clientWidth) / 2;
 
         container.scrollTo({
-          left: targetLeft,
-          behavior: "smooth"
-        });
 
+          left: targetLeft,
+
+          behavior: "smooth"
+
+        });
 
       }, 4000);
 
     }
 
   } catch (error) {
-    console.error("Error cargando banners:", error);
+
+    console.error(
+      "Error cargando banners:",
+      error
+    );
+
   }
+
 }
 
 loadBannerAds();
